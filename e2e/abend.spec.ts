@@ -41,7 +41,8 @@ test('Tabelle des Abends nach zwei Spielen, Endabrechnung beim Verlassen', async
         return (t.includes('−') ? -n : n) * 100;
       }),
     );
-  expect(Math.round(cents.reduce((a, b) => a + b, 0))).toBe(0);
+  // Betrag statt Wert: Eine Summe knapp unter null rundet zu −0, und toBe unterscheidet −0 von 0.
+  expect(Math.abs(Math.round(cents.reduce((a, b) => a + b, 0)))).toBe(0);
 
   await expect(dialog.getByRole('heading', { name: 'Wer zahlt wem' })).toBeVisible();
 
