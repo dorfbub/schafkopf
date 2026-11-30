@@ -56,8 +56,9 @@ describe('Spielstärken: Laufzeit', () => {
     // ≈ 40 ms, Kartenwahl ≈ 95 ms, längste ≈ 160 ms. Hier nur einmal gemessen, im vollen Testlauf
     // also mit Wartezeit auf den Prozessor (bis über 400 ms) – die Grenze für die längste
     // Entscheidung prüft der nächste Test. Auf dem Handy schützt das Zeitbudget (`budgetMs`,
-    // Web-App 200 ms).
-    expect(r.msPerDecision).toBeLessThan(120);
+    // Web-App 200 ms). Auf dem CI-Runner (zwei geteilte Kerne) dauert dieselbe Rechnung gut doppelt
+    // so lange; dort gilt das doppelte Limit, die Abnahme prüft der lokale Lauf.
+    expect(r.msPerDecision).toBeLessThan(process.env.CI ? 240 : 120);
     expect(r.maxMs).toBeLessThan(1000);
   });
 
