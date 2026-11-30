@@ -44,6 +44,7 @@ Abhängigkeiten zeigen nur in Pfeilrichtung: `web → net → core`, `web → bo
 | `settlement.ts` | Abrechnung über Spiele hinweg: `breakdownOf` (Aufschlüsselung), `ledgerOf` (Tabelle des Abends), `settleUp` (Pott zurück, wenige Überweisungen) |
 | `view.ts`       | Sichten je Spieler (`HandView`, `TableView`)                                                                                                    |
 | `bot.ts`        | Schnittstelle `Bot`                                                                                                                             |
+| `game.ts`       | Spielschnittstelle für den Host: `parseAction`, `pendingSeats`, `fallbackAction`, `holdsBotWindow`, `changeRules`                               |
 
 Zentrale Signatur:
 
@@ -62,7 +63,8 @@ Eine ESLint-Regel verbietet im Kern `window`, `document`, `setTimeout`, `Math.ra
   `error`) und die beiden
   Transport-Schnittstellen `HostTransport` und `ClientTransport`.
 - `host.ts` – `HostSession`: hält den `TableState`, vergibt Plätze, prüft Aktionen mit dem Kern,
-  verteilt Sichten, lässt Bots ziehen. Mehrere Transporte gleichzeitig möglich.
+  verteilt Sichten, lässt Bots ziehen. Mehrere Transporte gleichzeitig möglich. Über das Spiel
+  selbst weiß er nur, was der Kern ihm sagt (siehe „Spielschnittstelle des Hosts“).
 - `snapshot.ts` – Speicherstand des Hosts (`HostSnapshot`) und dessen Prüfung
   (`parseHostSnapshot`); siehe „Neuladen des Gastgebers“.
 - `client.ts` – `ClientSession`: meldet sich an, schickt Aktionen, hält die letzte Sicht.
@@ -77,7 +79,7 @@ Eine ESLint-Regel verbietet im Kern `window`, `document`, `setTimeout`, `Math.ra
 - `broadcastTransport.ts` – `BroadcastChannel` zwischen Tabs desselben Browsers, ohne Relays; das
   Weggehen eines Tabs erkennt er über Web Locks. Nur für die Ende-zu-Ende-Tests (`npm run e2e`,
   Ordner `e2e/`): Der Schalter `?transport=broadcast` (dazu `?botDelay=`, `?standIn=` und
-  `?kontraWindow=` in ms)
+  `?botWindow=` in ms)
   existiert nur in einem Build mit `VITE_E2E=1`; im ausgelieferten Bündel ist er entfernt.
 
 ```
@@ -134,6 +136,23 @@ Spieldaten. Der Tisch-Code im Einladungslink ist der Raumname.
 
 - **Messen:** `apps/web/src/dev/messung.ts` (nur im Entwicklungsserver) spielt Verbindungsversuche
   zwischen zwei Tabs automatisch durch; Anleitung im Dateikopf.
+
+**Spielschnittstelle des Hosts.** Neben Tisch und Sichten nutzt `host.ts` fünf Funktionen aus
+`core/game.ts`; das Watten-Repo liefert eigene gleichen Namens, damit die Datei dort unverändert
+bleibt (Netz-Verbesserungen kommen per Merge hinüber).
+
+| Funktion                        | Wofür                                                    | Schafkopf                           |
+| ------------------------------- | -------------------------------------------------------- | ----------------------------------- |
+| `parseAction(roh)`              | Form einer Aktion prüfen, nur bekannte Felder übernehmen | auch für das Protokoll (`table.ts`) |
+| `pendingSeats(zustand)`         | Wer muss handeln, damit es weitergeht                    | `[turn]`, nach Spielende leer       |
+| `fallbackAction(sicht)`         | Notfallzug, wenn ein Bot Unerlaubtes liefert             | erster erlaubter Zug der Phase      |
+| `holdsBotWindow(zustand, sitz)` | Warten Bots kurz auf diesen Menschen?                    | `canDouble`                         |
+| `changeRules(tisch, optionen)`  | Neue Regeln in der Lobby: Tisch und Umzüge               | passt auch die Spielerzahl an (K6)  |
+
+Der Host plant für jeden Sitz aus `pendingSeats`, auf dem ein Bot sitzt (oder vertritt), einen Zug.
+Jede Änderung am Spiel macht die geplanten Züge ungültig und plant neu. Sind mehrere Sitze gefragt
+und ist ein verbundener Mensch ohne Vertretung darunter, warten die Bots (im Schafkopf kommt das
+nicht vor). `HostErrorCode` sind die Netz-Fehler und alle `RuleError` des Kerns.
 
 **Lobby-Funktionen (N4).** Vor dem ersten Spiel (`table.hand === null`) regeln Gäste und Gastgeber
 die Plätze; im laufenden Spiel ist alles davon gesperrt (`wrong_phase`).
@@ -196,10 +215,11 @@ Spielerpartei). Der Stand steht in `HandState.doubling`, die Sicht trägt `doubl
 eigenen Platz `canDouble`. Die Faktoren entstehen in Stufe 2 der Abrechnung (`factorsFor`).
 
 - **Kontra-Fenster:** Weil Bots sonst nach `botDelayMs` sofort die erste Karte legen, wartet der
-  Host mit dem ersten Zug eines Bots mindestens `HostOptions.kontraWindowMs` (Standard 3 s),
-  solange ein Mensch (kein Bot, keine Vertretung) noch Kontra oder Re sagen darf. Ändert sich
-  Kontra/Re während der Wartezeit, plant der Host den Bot-Zug neu (der alte Zeitgeber verfällt
-  über eine Kennung) – mit frischem Fenster, wenn nun ein Mensch Re sagen darf, sonst ohne.
+  Host mit dem Zug eines Bots mindestens `HostOptions.botWindowMs` (Standard 3 s), solange
+  `holdsBotWindow` für einen Menschen (kein Bot, keine Vertretung) gilt – im Schafkopf: er darf
+  noch Kontra oder Re sagen. Kontra oder Re während der Wartezeit ändern das Spiel, also plant der
+  Host den Bot-Zug neu (der alte Zeitgeber verfällt über eine Kennung) – mit frischem Fenster, wenn
+  nun ein Mensch Re sagen darf, sonst ohne.
 - **Bots** sagen Kontra und Re nur, wenn sie am Zug sind und `HandView.canDouble` gilt (B3,
   `doubling.ts`); außerhalb der Reihe fragt der Host sie nicht.
 
@@ -207,8 +227,8 @@ eigenen Platz `canDouble`. Die Faktoren entstehen in Stufe 2 der Abrechnung (`fa
 `prelude` statt gleich zu den Stichen. Züge sind `{ type: 'prelude', move }` (`accept`, `decline`,
 `give` mit Karten); `legalPreludeMoves` liefert die erlaubten, der passive Zug zuerst. Der Stand
 liegt in `HandState.prelude` und ist öffentlich (wer gefragt wird, wer angenommen hat, Verlauf
-ohne Karten); die getauschten Karten sieht jeder nur in seiner eigenen `hand`. `host.ts` prüft nur
-die Form (`isWellFormedMove`), der Kern die Regel (Fehler `illegal_move`).
+ohne Karten); die getauschten Karten sieht jeder nur in seiner eigenen `hand`. Der Host prüft nur
+die Form (`parseAction`), der Kern die Regel (Fehler `illegal_move`).
 
 - **Gescheitert:** Nimmt keiner an, setzt `preludeFailed` die Ansage fort: Spieler aus
   `Auction.yielded` (wer im Zweikampf aufgegeben hat) tragen es neu aus, die Spielart steht in
@@ -216,7 +236,7 @@ die Form (`isWellFormedMove`), der Kern die Regel (Fehler `illegal_move`).
 - **Bots:** Der Heuristik-Bot sagt Hochzeiten bei passendem Blatt an, nimmt mit starkem
   Trumpfblatt an und gibt Karten so zurück, dass eine Farbe frei wird (`weddingMove` in
   `packages/bots/src/hochzeit.ts`, B3). Der Zufalls-Bot lehnt ab und gibt die billigsten erlaubten
-  Karten (`preludeMove`). Der Notfallzug des Hosts nimmt `legalMoves[0]`.
+  Karten (`preludeMove`). Der Notfallzug (`fallbackAction`) nimmt `legalMoves[0]`.
 - **E2E:** Der E2E-Build kennt `?seed=` für feste Karten (`connection.ts`); das Szenario
   `e2e/hochzeit.spec.ts` nutzt es.
 
@@ -552,9 +572,9 @@ ohne Einzelspiel.
   `restrictRufsau`.
 - **Abrechnung, Laufende, Sie, Ramsch, Stock** brauchten nichts Neues: Sie rechnen schon mit
   `rules.players` und dem Blatt aus `createDeck(rules.deck)`.
-- **Host:** `setRules` mit anderer Spielerzahl passt die Plätze an (`resizeSeats`): Wer auf einem
-  wegfallenden Platz sitzt, rückt auf den ersten freien; sitzen zu viele, wird abgelehnt. Nur vor
-  dem ersten Spiel, deshalb sind alle Stände noch 0.
+- **Host:** `setRules` mit anderer Spielerzahl passt die Plätze an (`changeRules` im Kern): Wer
+  auf einem wegfallenden Platz sitzt, rückt auf den ersten freien; sitzen zu viele, wird abgelehnt.
+  Nur vor dem ersten Spiel, deshalb sind alle Stände noch 0.
 - **Oberfläche:** `positionOf(seat, me, players)` in `ui/table/layout.ts` – zu dritt sitzen die
   anderen links und rechts, oben bleibt frei. Tisch und Lobby nutzen dieselbe Funktion.
 - **Bots** filtern ihre Kandidaten mit `kindFitsPlayers` und sagen nach der Ansage-Tabelle ihrer

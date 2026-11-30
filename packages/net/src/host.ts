@@ -5,19 +5,20 @@
  */
 
 import {
-  parseRuleOptions,
-  withRuleOptions,
   type Bot,
+  type HandState,
   type PlayerAction,
-  type PlayerInfo,
   type RuleSet,
   type Seat,
   type TableState,
   applyTableAction,
-  canDouble,
+  changeRules,
   createTable,
+  fallbackAction,
   handViewFor,
-  isCard,
+  holdsBotWindow,
+  parseAction,
+  pendingSeats,
   startHand,
   tableViewFor,
   type Seed,
@@ -58,10 +59,10 @@ export interface HostOptions {
   /** Uhr für die Restzeit bis zur Vertretung; in Tests ersetzbar. Standard: `Date.now`. */
   now?: () => number;
   /**
-   * Kontra-Fenster (K4) in Millisekunden: So lange wartet ein Bot mindestens mit der ersten
-   * Karte, solange ein Mensch noch Kontra oder Re sagen darf. Standard 3 s.
+   * Bot-Fenster in Millisekunden: So lange wartet ein Bot mindestens mit seinem Zug, solange ein
+   * Mensch noch etwas tun darf, worauf Bots warten sollen (`holdsBotWindow`). Standard 3 s.
    */
-  kontraWindowMs?: number;
+  botWindowMs?: number;
   /**
    * `clientId` des Gastgebers, der über die Loopback-Verbindung selbst mitspielt. Er muss nie
    * zugelassen werden (N6), und sein Name steht in der Wartenachricht an neue Gäste.
@@ -76,7 +77,7 @@ export interface JoinRequest {
   name: string;
 }
 
-export const DEFAULT_KONTRA_WINDOW_MS = 3_000;
+export const DEFAULT_BOT_WINDOW_MS = 3_000;
 
 export const DEFAULT_STAND_IN_DELAY_MS = 30_000;
 
@@ -132,8 +133,9 @@ export class HostSession {
   private absenceToken = 0;
   private readonly transports: HostTransport[] = [];
   private readonly listeners = new Set<() => void>();
-  /** Geplanter Bot-Zug: Kennung und Kontra/Re beim Planen (ändert es sich, wird neu geplant). */
-  private botPending: { token: number; kontra: Seat | null; re: Seat | null } | null = null;
+  /** Geplante Bot-Züge: Sitz → Kennung. Sie gelten nur für den Spielstand `plannedHand`. */
+  private readonly botPlans = new Map<Seat, number>();
+  private plannedHand: HandState | null = null;
   private botToken = 0;
   private closed = false;
   private discoverable = true;
@@ -160,7 +162,7 @@ export class HostSession {
   private readonly schedule: (fn: () => void, ms: number) => void;
   private readonly standInDelayMs: number;
   private readonly now: () => number;
-  private readonly kontraWindowMs: number;
+  private readonly botWindowMs: number;
   readonly roomId: string | null;
 
   constructor(options: HostOptions) {
@@ -173,7 +175,7 @@ export class HostSession {
     this.schedule = options.schedule ?? ((fn, ms) => void setTimeout(fn, ms));
     this.standInDelayMs = options.standInDelayMs ?? DEFAULT_STAND_IN_DELAY_MS;
     this.now = options.now ?? Date.now;
-    this.kontraWindowMs = options.kontraWindowMs ?? DEFAULT_KONTRA_WINDOW_MS;
+    this.botWindowMs = options.botWindowMs ?? DEFAULT_BOT_WINDOW_MS;
     this.owner = options.owner ?? null;
   }
 
@@ -370,42 +372,17 @@ export class HostSession {
   /**
    * Gastgeber-Befehl (nur in der Lobby, vor Spielbeginn): ändert die Tischregeln.
    * Unpassende Werte werden abgewiesen (`false`), der Tisch bleibt dann unverändert.
+   * Fallen dabei Plätze weg, rücken ihre Spieler um.
    */
   setRules(options: unknown): boolean {
     if (this.table.hand) return false;
-    const parsed = parseRuleOptions(options);
-    if (!parsed) return false;
-    if (parsed.players !== this.table.seats.length && !this.resizeSeats(parsed.players)) {
-      return false;
-    }
-    this.table = { ...this.table, rules: withRuleOptions(this.table.rules, parsed) };
+    const change = changeRules(this.table, options);
+    if (!change) return false;
+    // Erst alle Kennungen nachschlagen, dann umsetzen – Umzüge dürfen sich kreuzen.
+    const movers = change.moves.map(({ from, to }) => ({ clientId: this.clientAt(from), to }));
+    for (const { clientId, to } of movers) if (clientId) this.assign(clientId, to);
+    this.table = change.table;
     this.changed();
-    return true;
-  }
-
-  /**
-   * Neue Spielerzahl in der Lobby (K6, Annahme 50): Wer auf einem wegfallenden Platz sitzt,
-   * rückt auf den ersten freien Platz. Sitzen mehr Spieler als Plätze bleiben, geht es nicht.
-   * Vor dem ersten Spiel sind alle Stände 0 – sie werden nur in der Länge angepasst.
-   */
-  private resizeSeats(players: number): boolean {
-    const old = this.table.seats;
-    if (old.filter((s) => s !== null).length > players) return false;
-    const seats = Array.from({ length: players }, (_, i): PlayerInfo | null => old[i] ?? null);
-    for (let from = players; from < old.length; from++) {
-      const player = old[from];
-      if (!player) continue;
-      const to = seats.indexOf(null);
-      seats[to] = player;
-      const clientId = this.clientAt(from);
-      if (clientId) this.assign(clientId, to);
-    }
-    this.table = {
-      ...this.table,
-      seats,
-      balances: Array.from({ length: players }, () => 0),
-      dealer: this.table.dealer % players,
-    };
     return true;
   }
 
@@ -467,7 +444,7 @@ export class HostSession {
 
   /**
    * Gastgeber-Befehl (im laufenden Spiel): nimmt einen getrennten Spieler
-   * dauerhaft vom Platz. Ein Bot übernimmt Platz und Kontostand; kommt der
+   * dauerhaft vom Platz. Ein Bot übernimmt Platz und Spielstand; kommt der
    * Spieler doch zurück, schaut er zu.
    */
   replaceWithBot(seat: Seat): boolean {
@@ -715,9 +692,10 @@ export class HostSession {
     this.changed();
   }
 
-  private handleAction(peer: Peer, action: PlayerAction): void {
+  private handleAction(peer: Peer, raw: unknown): void {
     if (peer.seat === null) return this.reject(peer, 'not_seated');
-    if (!isWellFormed(action)) return this.reject(peer, 'bad_message');
+    const action = parseAction(raw);
+    if (!action) return this.reject(peer, 'bad_message');
     const error = this.apply(peer.seat, action);
     if (error) this.reject(peer, error);
   }
@@ -804,42 +782,45 @@ export class HostSession {
     for (const transport of this.transports) transport.setDiscoverable?.(discoverable);
   }
 
+  /**
+   * Plant einen Zug für jeden Bot, dessen Sitz gerade handeln muss. Jede Änderung am Spiel macht
+   * alle geplanten Züge ungültig; ihre Zeitgeber verfallen über die Kennung.
+   */
   private driveBots(): void {
     if (this.closed) return;
     const hand = this.table.hand;
-    if (this.botPending) {
-      // Kontra oder Re während der Wartezeit: neu planen – ohne Fenster oder mit frischem für Re.
-      // Der alte Zeitgeber verfällt (Kennung passt nicht mehr).
-      const same =
-        !hand ||
-        (hand.doubling.kontra === this.botPending.kontra &&
-          hand.doubling.re === this.botPending.re);
-      if (same) return;
-      this.botPending = null;
+    if (hand !== this.plannedHand) {
+      this.botPlans.clear();
+      this.plannedHand = hand;
     }
-    if (!hand || hand.phase === 'finished') return;
-    const seat = hand.turn;
-    const bot = this.botFor(seat);
-    if (!bot) return;
+    if (!hand) return;
+    const seats = pendingSeats(hand);
+    if (this.waitsForHuman(seats)) return;
 
-    // Darf ein Mensch noch Kontra oder Re sagen, bekommt er Zeit dafür, bevor die erste Karte
-    // fällt (Kontra-Fenster).
-    const { kontra, re } = hand.doubling;
-    const delay = this.humanMayDouble()
-      ? Math.max(this.botDelayMs, this.kontraWindowMs)
+    // Darf ein Mensch gerade noch dazwischen, bekommt er Zeit dafür (Bot-Fenster).
+    const delay = this.humanHoldsBotWindow()
+      ? Math.max(this.botDelayMs, this.botWindowMs)
       : this.botDelayMs;
+    for (const seat of seats) {
+      const bot = this.botFor(seat);
+      if (bot && !this.botPlans.has(seat)) this.planBot(seat, bot, delay);
+    }
+  }
+
+  private planBot(seat: Seat, bot: Bot, delay: number): void {
     const token = ++this.botToken;
-    this.botPending = { token, kontra, re };
+    this.botPlans.set(seat, token);
     this.schedule(() => {
-      if (this.botPending?.token !== token) return; // überholt durch eine neue Planung
-      this.botPending = null;
+      if (this.botPlans.get(seat) !== token) return; // überholt durch eine neue Planung
+      this.botPlans.delete(seat);
       const current = this.table.hand;
+      const seats = current ? pendingSeats(current) : [];
       if (
         this.closed ||
         !current ||
-        current.phase === 'finished' ||
-        current.turn !== seat ||
-        this.botFor(seat) !== bot // Spieler ist zurück und zieht selbst
+        !seats.includes(seat) ||
+        this.botFor(seat) !== bot || // Spieler ist zurück und zieht selbst
+        this.waitsForHuman(seats)
       ) {
         return this.driveBots();
       }
@@ -850,67 +831,30 @@ export class HostSession {
       } catch {
         error = 'bad_message';
       }
-      if (error) {
-        // Ein fehlerhafter Bot darf den Tisch nicht blockieren: irgendetwas Erlaubtes tun.
-        const fallback: PlayerAction =
-          current.phase === 'bidding'
-            ? { type: 'bid', call: view.legalCalls[0]! }
-            : current.phase === 'prelude'
-              ? { type: 'prelude', move: view.legalMoves[0]! }
-              : { type: 'play', card: view.legalCards[0]! };
-        this.apply(seat, fallback);
-      }
+      // Ein fehlerhafter Bot darf den Tisch nicht blockieren: irgendetwas Erlaubtes tun.
+      if (error) this.apply(seat, fallbackAction(view));
     }, delay);
   }
 
-  /** Darf ein Mensch (kein Bot, keine Vertretung) im laufenden Spiel gerade Kontra oder Re sagen? */
-  private humanMayDouble(): boolean {
+  /**
+   * Sind mehrere Sitze gefragt und ist ein verbundener Mensch ohne Vertretung darunter, warten die
+   * Bots – sonst käme ein Bot dem Menschen immer zuvor.
+   */
+  private waitsForHuman(seats: Seat[]): boolean {
+    if (seats.length < 2) return false;
+    return seats.some((seat) => {
+      const player = this.table.seats[seat];
+      return player?.kind === 'human' && player.connected && !this.botFor(seat);
+    });
+  }
+
+  /** Hält ein Mensch (kein Bot, keine Vertretung) im laufenden Spiel das Bot-Fenster offen? */
+  private humanHoldsBotWindow(): boolean {
     const hand = this.table.hand;
     if (!hand) return false;
     return this.table.seats.some(
-      (player, seat) => player?.kind === 'human' && !this.botFor(seat) && canDouble(hand, seat),
+      (player, seat) =>
+        player?.kind === 'human' && !this.botFor(seat) && holdsBotWindow(hand, seat),
     );
-  }
-}
-
-function isWellFormed(action: unknown): action is PlayerAction {
-  if (typeof action !== 'object' || action === null) return false;
-  const a = action as { type?: unknown; card?: unknown; call?: unknown };
-  if (a.type === 'play') return isCard(a.card);
-  if (a.type === 'double') return true;
-  if (a.type === 'bid') return isWellFormedCall(a.call);
-  if (a.type === 'prelude') return isWellFormedMove((action as { move?: unknown }).move);
-  return false;
-}
-
-/** Nur die Form eines Vorspiel-Zugs – ob er erlaubt ist, entscheidet der Kern. */
-function isWellFormedMove(move: unknown): boolean {
-  if (typeof move !== 'object' || move === null) return false;
-  const m = move as { type?: unknown; cards?: unknown };
-  if (m.type === 'accept' || m.type === 'decline') return true;
-  return (
-    m.type === 'give' && Array.isArray(m.cards) && m.cards.length <= 8 && m.cards.every(isCard)
-  );
-}
-
-const hasKind = (x: unknown): boolean =>
-  typeof x === 'object' && x !== null && typeof (x as { kind?: unknown }).kind === 'string';
-
-/** Nur die Form – ob der Ruf erlaubt ist, entscheidet der Kern. */
-function isWellFormedCall(call: unknown): boolean {
-  if (typeof call !== 'object' || call === null) return false;
-  const c = call as { type?: unknown; level?: unknown; contract?: unknown };
-  switch (c.type) {
-    case 'pass':
-    case 'interest':
-    case 'hold':
-    case 'yield':
-      return true;
-    case 'name':
-      return hasKind(c.level);
-    case 'declare':
-      return hasKind(c.contract);
-    default:
-      return false;
   }
 }

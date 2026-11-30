@@ -1,7 +1,7 @@
 import { type BrowserContext, type Page, expect } from '@playwright/test';
 
 /** Verkürzte Zeiten und der Transport ohne Relays; gilt nur im E2E-Build (`VITE_E2E=1`). */
-export const E2E_QUERY = 'transport=broadcast&botDelay=0&standIn=3000&kontraWindow=4000';
+export const E2E_QUERY = 'transport=broadcast&botDelay=0&standIn=3000&botWindow=4000';
 
 export interface Tisch {
   host: Page;
