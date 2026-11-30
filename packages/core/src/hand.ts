@@ -291,7 +291,7 @@ function sameCall(a: BidCall, b: BidCall): boolean {
 }
 
 /** Nur die bekannten Felder übernehmen – Rufe kommen aus dem Netz. */
-function cleanCall(call: BidCall): BidCall {
+export function cleanCall(call: BidCall): BidCall {
   switch (call.type) {
     case 'name':
       return {
@@ -311,6 +311,11 @@ function cleanCall(call: BidCall): BidCall {
     default:
       return { type: call.type };
   }
+}
+
+/** Nur die bekannten Felder übernehmen – Züge kommen aus dem Netz. */
+export function cleanMove(move: PreludeMove): PreludeMove {
+  return move.type === 'give' ? { type: 'give', cards: [...move.cards] } : { type: move.type };
 }
 
 /** Züge, die `seat` im Vorspiel jetzt machen darf (leer, wenn nicht am Zug). Passiv zuerst. */
@@ -516,9 +521,7 @@ function applyPrelude(state: HandState, seat: Seat, raw: PreludeMove): ActionRes
   if (!legalPreludeMoves(state, seat).some((m) => sameMove(m, raw))) {
     return { ok: false, error: 'illegal_move' };
   }
-  // Nur die bekannten Felder übernehmen – Züge kommen aus dem Netz.
-  const move: PreludeMove =
-    raw.type === 'give' ? { type: 'give', cards: [...raw.cards] } : { type: raw.type };
+  const move = cleanMove(raw);
   const definition = MODES[state.contract!.kind].prelude!;
   const step = definition.apply(state, seat, move);
   const next = structuredClone(state);

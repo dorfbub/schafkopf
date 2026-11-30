@@ -3,7 +3,7 @@
  * Bei inkompatiblen Änderungen `PROTOCOL_VERSION` erhöhen.
  */
 
-import type { PlayerAction, Seat, TableView } from '@schafkopf/core';
+import type { PlayerAction, RuleError, Seat, TableView } from '@schafkopf/core';
 
 /** 4: ausgefallene Mitspieler (N3): `absent` in der `state`-Nachricht. */
 /** 5: Spielprotokoll (K7): `TableView.history` mit Zusammenfassungen fertiger Spiele. */
@@ -53,16 +53,12 @@ export type HostErrorCode =
   | 'version_mismatch'
   | 'not_seated'
   | 'bad_message'
-  | 'wrong_phase'
-  | 'not_your_turn'
-  | 'illegal_bid'
-  | 'illegal_move'
-  | 'illegal_card'
-  | 'illegal_double'
   | 'no_hand'
   | 'seat_taken'
   /** Der Gastgeber hat den Beitritt noch nicht zugelassen (oder ihn abgewiesen). */
-  | 'not_admitted';
+  | 'not_admitted'
+  /** Der Kern lehnt die Aktion ab (auch `wrong_phase` für Platzwahl im laufenden Spiel). */
+  | RuleError;
 
 /** Was die Lobby über die Sicht hinaus braucht: Zuschauer und Beitrittsregel. */
 export interface LobbyInfo {

@@ -12,4 +12,5 @@ export * from './log';
 export * from './settlement';
 export * from './table';
 export * from './view';
+export * from './game';
 export * from './bot';

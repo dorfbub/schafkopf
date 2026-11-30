@@ -14,7 +14,7 @@ function createHost(seed = 1, rules = KONTRA) {
     seed: () => seed,
     schedule: (fn, ms) => void queue.push({ fn, ms }),
     botDelayMs: 800,
-    kontraWindowMs: 3000,
+    botWindowMs: 3000,
   });
   const flush = () => {
     while (queue.length > 0) queue.shift()!.fn();

@@ -244,7 +244,7 @@ export function signalingOptions(): TrysteroOptions {
 
 /**
  * Einstellungen nur für die Ende-zu-Ende-Tests (I2): ein Transport ohne Relays
- * (`?transport=broadcast`), verkürzte Zeiten (`?botDelay=`, `?standIn=`, `?kontraWindow=`,
+ * (`?transport=broadcast`), verkürzte Zeiten (`?botDelay=`, `?standIn=`, `?botWindow=`,
  * in ms) und feste Karten (`?seed=`).
  * Gibt es nur in einem Build mit `VITE_E2E=1`; sonst entfernt der Build den Zweig samt Transport.
  */
@@ -274,7 +274,7 @@ function hostOptions(): Omit<HostOptions, 'rules' | 'roomId'> {
       ? {
           botDelayMs: e2eNumber('botDelay'),
           standInDelayMs: e2eNumber('standIn'),
-          kontraWindowMs: e2eNumber('kontraWindow'),
+          botWindowMs: e2eNumber('botWindow'),
           seed: e2eSeed(),
         }
       : {}),
