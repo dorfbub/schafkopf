@@ -44,7 +44,7 @@ Abhängigkeiten zeigen nur in Pfeilrichtung: `web → net → core`, `web → bo
 | `settlement.ts` | Abrechnung über Spiele hinweg: `breakdownOf` (Aufschlüsselung), `ledgerOf` (Tabelle des Abends), `settleUp` (Pott zurück, wenige Überweisungen) |
 | `view.ts`       | Sichten je Spieler (`HandView`, `TableView`)                                                                                                    |
 | `bot.ts`        | Schnittstelle `Bot`                                                                                                                             |
-| `game.ts`       | Spielschnittstelle für den Host: `parseAction`, `pendingSeats`, `fallbackAction`, `holdsBotWindow`                                              |
+| `game.ts`       | Spielschnittstelle für den Host: `parseAction`, `pendingSeats`, `fallbackAction`, `holdsBotWindow`, `changeRules`                               |
 
 Zentrale Signatur:
 
@@ -137,7 +137,7 @@ Spieldaten. Der Tisch-Code im Einladungslink ist der Raumname.
 - **Messen:** `apps/web/src/dev/messung.ts` (nur im Entwicklungsserver) spielt Verbindungsversuche
   zwischen zwei Tabs automatisch durch; Anleitung im Dateikopf.
 
-**Spielschnittstelle des Hosts.** Neben Tisch und Sichten nutzt `host.ts` vier Funktionen aus
+**Spielschnittstelle des Hosts.** Neben Tisch und Sichten nutzt `host.ts` fünf Funktionen aus
 `core/game.ts`; das Watten-Repo liefert eigene gleichen Namens, damit die Datei dort unverändert
 bleibt (Netz-Verbesserungen kommen per Merge hinüber).
 
@@ -147,14 +147,12 @@ bleibt (Netz-Verbesserungen kommen per Merge hinüber).
 | `pendingSeats(zustand)`         | Wer muss handeln, damit es weitergeht                    | `[turn]`, nach Spielende leer       |
 | `fallbackAction(sicht)`         | Notfallzug, wenn ein Bot Unerlaubtes liefert             | erster erlaubter Zug der Phase      |
 | `holdsBotWindow(zustand, sitz)` | Warten Bots kurz auf diesen Menschen?                    | `canDouble`                         |
+| `changeRules(tisch, optionen)`  | Neue Regeln in der Lobby: Tisch und Umzüge               | passt auch die Spielerzahl an (K6)  |
 
 Der Host plant für jeden Sitz aus `pendingSeats`, auf dem ein Bot sitzt (oder vertritt), einen Zug.
 Jede Änderung am Spiel macht die geplanten Züge ungültig und plant neu. Sind mehrere Sitze gefragt
 und ist ein verbundener Mensch ohne Vertretung darunter, warten die Bots (im Schafkopf kommt das
 nicht vor). `HostErrorCode` sind die Netz-Fehler und alle `RuleError` des Kerns.
-
-Noch Schafkopf-gebunden ist in `host.ts` nur der Wechsel der Spielerzahl in der Lobby
-(`resizeSeats`: `RuleSet.players`, `TableState.balances`).
 
 **Lobby-Funktionen (N4).** Vor dem ersten Spiel (`table.hand === null`) regeln Gäste und Gastgeber
 die Plätze; im laufenden Spiel ist alles davon gesperrt (`wrong_phase`).
@@ -574,9 +572,9 @@ ohne Einzelspiel.
   `restrictRufsau`.
 - **Abrechnung, Laufende, Sie, Ramsch, Stock** brauchten nichts Neues: Sie rechnen schon mit
   `rules.players` und dem Blatt aus `createDeck(rules.deck)`.
-- **Host:** `setRules` mit anderer Spielerzahl passt die Plätze an (`resizeSeats`): Wer auf einem
-  wegfallenden Platz sitzt, rückt auf den ersten freien; sitzen zu viele, wird abgelehnt. Nur vor
-  dem ersten Spiel, deshalb sind alle Stände noch 0.
+- **Host:** `setRules` mit anderer Spielerzahl passt die Plätze an (`changeRules` im Kern): Wer
+  auf einem wegfallenden Platz sitzt, rückt auf den ersten freien; sitzen zu viele, wird abgelehnt.
+  Nur vor dem ersten Spiel, deshalb sind alle Stände noch 0.
 - **Oberfläche:** `positionOf(seat, me, players)` in `ui/table/layout.ts` – zu dritt sitzen die
   anderen links und rechts, oben bleibt frei. Tisch und Lobby nutzen dieselbe Funktion.
 - **Bots** filtern ihre Kandidaten mit `kindFitsPlayers` und sagen nach der Ansage-Tabelle ihrer

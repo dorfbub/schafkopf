@@ -5,16 +5,14 @@
  */
 
 import {
-  parseRuleOptions,
-  withRuleOptions,
   type Bot,
   type HandState,
   type PlayerAction,
-  type PlayerInfo,
   type RuleSet,
   type Seat,
   type TableState,
   applyTableAction,
+  changeRules,
   createTable,
   fallbackAction,
   handViewFor,
@@ -374,42 +372,17 @@ export class HostSession {
   /**
    * Gastgeber-Befehl (nur in der Lobby, vor Spielbeginn): ändert die Tischregeln.
    * Unpassende Werte werden abgewiesen (`false`), der Tisch bleibt dann unverändert.
+   * Fallen dabei Plätze weg, rücken ihre Spieler um.
    */
   setRules(options: unknown): boolean {
     if (this.table.hand) return false;
-    const parsed = parseRuleOptions(options);
-    if (!parsed) return false;
-    if (parsed.players !== this.table.seats.length && !this.resizeSeats(parsed.players)) {
-      return false;
-    }
-    this.table = { ...this.table, rules: withRuleOptions(this.table.rules, parsed) };
+    const change = changeRules(this.table, options);
+    if (!change) return false;
+    // Erst alle Kennungen nachschlagen, dann umsetzen – Umzüge dürfen sich kreuzen.
+    const movers = change.moves.map(({ from, to }) => ({ clientId: this.clientAt(from), to }));
+    for (const { clientId, to } of movers) if (clientId) this.assign(clientId, to);
+    this.table = change.table;
     this.changed();
-    return true;
-  }
-
-  /**
-   * Neue Spielerzahl in der Lobby (K6, Annahme 50): Wer auf einem wegfallenden Platz sitzt,
-   * rückt auf den ersten freien Platz. Sitzen mehr Spieler als Plätze bleiben, geht es nicht.
-   * Vor dem ersten Spiel sind alle Stände 0 – sie werden nur in der Länge angepasst.
-   */
-  private resizeSeats(players: number): boolean {
-    const old = this.table.seats;
-    if (old.filter((s) => s !== null).length > players) return false;
-    const seats = Array.from({ length: players }, (_, i): PlayerInfo | null => old[i] ?? null);
-    for (let from = players; from < old.length; from++) {
-      const player = old[from];
-      if (!player) continue;
-      const to = seats.indexOf(null);
-      seats[to] = player;
-      const clientId = this.clientAt(from);
-      if (clientId) this.assign(clientId, to);
-    }
-    this.table = {
-      ...this.table,
-      seats,
-      balances: Array.from({ length: players }, () => 0),
-      dealer: this.table.dealer % players,
-    };
     return true;
   }
 
@@ -471,7 +444,7 @@ export class HostSession {
 
   /**
    * Gastgeber-Befehl (im laufenden Spiel): nimmt einen getrennten Spieler
-   * dauerhaft vom Platz. Ein Bot übernimmt Platz und Kontostand; kommt der
+   * dauerhaft vom Platz. Ein Bot übernimmt Platz und Spielstand; kommt der
    * Spieler doch zurück, schaut er zu.
    */
   replaceWithBot(seat: Seat): boolean {

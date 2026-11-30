@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_RULES,
   type HandState,
+  type TableState,
   applyAction,
+  changeRules,
+  createTable,
   dealHand,
   fallbackAction,
   handViewFor,
@@ -98,5 +101,38 @@ describe('Spielschnittstelle für den Host', () => {
       true,
     ]);
     expect(holdsBotWindow(dealt, 0)).toBe(false);
+  });
+
+  const seated = (...taken: number[]): TableState => ({
+    ...createTable(DEFAULT_RULES),
+    seats: [0, 1, 2, 3].map((i) =>
+      taken.includes(i) ? { name: `S${i}`, kind: 'human', connected: true } : null,
+    ),
+    dealer: 3,
+  });
+  const dreier = { ...DEFAULT_RULES, players: 3, deck: 'kurz' };
+
+  it('changeRules setzt Spieler von wegfallenden Plätzen auf den ersten freien', () => {
+    const table = seated(0, 3);
+    const change = changeRules(table, dreier)!;
+    expect(change.moves).toEqual([{ from: 3, to: 1 }]);
+    expect(change.table.seats.map((s) => s?.name ?? null)).toEqual(['S0', 'S3', null]);
+    expect(change.table.balances).toEqual([0, 0, 0]);
+    expect(change.table.dealer).toBe(0);
+    expect(change.table.rules.players).toBe(3);
+    expect(table.seats).toHaveLength(4);
+  });
+
+  it('changeRules lässt Plätze, Stände und Geber bei gleicher Spielerzahl', () => {
+    const table = seated(3);
+    const change = changeRules(table, { ...DEFAULT_RULES, kontra: true })!;
+    expect(change.moves).toEqual([]);
+    expect(change.table).toEqual({ ...table, rules: { ...table.rules, kontra: true } });
+  });
+
+  it('changeRules weist unpassende Werte und zu viele Spieler ab', () => {
+    expect(changeRules(seated(), null)).toBeNull();
+    expect(changeRules(seated(), { ...DEFAULT_RULES, players: 5 })).toBeNull();
+    expect(changeRules(seated(0, 1, 2, 3), dreier)).toBeNull();
   });
 });

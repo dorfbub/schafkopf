@@ -1,7 +1,8 @@
 /**
  * Spielschnittstelle für den Host (packages/net): alles, was er über das Spiel wissen muss, über
- * den Tisch (`table.ts`) und die Sichten (`view.ts`) hinaus. Ein anderes Spiel auf demselben
- * Netz (Watten) liefert eigene Funktionen gleichen Namens; `host.ts` bleibt dann unverändert.
+ * den Spielablauf am Tisch (`table.ts`) und die Sichten (`view.ts`) hinaus. Ein anderes Spiel auf
+ * demselben Netz (Watten) liefert eigene Funktionen gleichen Namens; `host.ts` bleibt dann
+ * unverändert.
  */
 
 import { isCard } from './cards';
@@ -15,6 +16,8 @@ import {
   cleanMove,
 } from './hand';
 import type { PreludeMove } from './prelude';
+import { parseRuleOptions, withRuleOptions } from './rules';
+import type { PlayerInfo, TableState } from './table';
 import type { HandView } from './view';
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
@@ -91,4 +94,42 @@ export function fallbackAction(view: HandView): PlayerAction {
 /** Darf ein Mensch auf `seat` gerade etwas tun, worauf Bots kurz warten sollen (Kontra, Re)? */
 export function holdsBotWindow(state: HandState, seat: Seat): boolean {
   return canDouble(state, seat);
+}
+
+/** Ergebnis einer Regeländerung in der Lobby. */
+export interface RuleChange {
+  table: TableState;
+  /** Spieler, deren Platz wegfällt, mit ihrem neuen Platz. */
+  moves: { from: Seat; to: Seat }[];
+}
+
+/**
+ * Neue Tischregeln in der Lobby, vor dem ersten Spiel; `options` kommt ungeprüft. `null`, wenn die
+ * Werte nicht passen oder mehr Spieler sitzen, als Plätze bleiben.
+ *
+ * Bei neuer Spielerzahl (K6, Annahme 50) rückt, wer auf einem wegfallenden Platz sitzt, auf den
+ * ersten freien. Vor dem ersten Spiel sind alle Stände 0 – sie werden nur in der Länge angepasst.
+ */
+export function changeRules(table: TableState, options: unknown): RuleChange | null {
+  const parsed = parseRuleOptions(options);
+  if (!parsed) return null;
+  const rules = withRuleOptions(table.rules, parsed);
+  const { players } = parsed;
+  const old = table.seats;
+  if (players === old.length) return { table: { ...table, rules }, moves: [] };
+  if (old.filter((s) => s !== null).length > players) return null;
+  const seats = Array.from({ length: players }, (_, i): PlayerInfo | null => old[i] ?? null);
+  const moves: RuleChange['moves'] = [];
+  for (let from = players; from < old.length; from++) {
+    const player = old[from];
+    if (!player) continue;
+    const to = seats.indexOf(null);
+    seats[to] = player;
+    moves.push({ from, to });
+  }
+  const balances = Array.from({ length: players }, () => 0);
+  return {
+    table: { ...table, rules, seats, balances, dealer: table.dealer % players },
+    moves,
+  };
 }
