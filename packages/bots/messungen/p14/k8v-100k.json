@@ -1,0 +1,14 @@
+{
+  "regeln": [
+    {
+      "regel": "karte.partner.absichern.ohne.top",
+      "regelsatz": "standard",
+      "spiele": 100000,
+      "vorkommen": 12438,
+      "abweichend": 11438,
+      "lagen": 10913,
+      "cents": 1.3204435077430587,
+      "fehler": 0.3462738205280587
+    }
+  ]
+}

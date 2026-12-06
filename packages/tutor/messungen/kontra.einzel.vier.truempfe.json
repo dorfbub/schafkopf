@@ -1,0 +1,18 @@
+{
+  "regel": "kontra.einzel.vier.truempfe",
+  "regelsatz": "kontra",
+  "spiele": 20000,
+  "vorkommen": 23,
+  "lagen": 23,
+  "cents": null,
+  "fehler": null,
+  "folgt": 48.7,
+  "widerspricht": 24.35,
+  "verschieden": 23,
+  "zuSelten": true,
+  "parameter": {
+    "spiele": 20000,
+    "lagen": 1500,
+    "mindestLagen": 30
+  }
+}

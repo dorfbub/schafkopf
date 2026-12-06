@@ -20,7 +20,7 @@ Pakete verschiedener Buchstaben können parallel laufen, sofern keine Abhängigk
 | 3     | Ausbau                    | K3a–K3d, K4, K5, K6, B2            |
 | 4     | Hausregeln                | H1, H2, H3, B3                     |
 | 5     | Besser werden             | T1, T2                             |
-| 6     | Stärkere Bots und Max     | T3, T4, B4, B5, B6, T5             |
+| 6     | Stärkere Bots und Max     | T3, T4, B4, B5, B6, T5, T6         |
 
 ## Welches Modell für welches Paket
 
@@ -842,6 +842,45 @@ gestrichen werden.
   Nebenbei: Der Generator `scripts/werte.ts` schrieb `src/werte.ts` seit T4 nie (die Ersetzung
   traf `{}` nicht); behoben, `werte.ts` enthält jetzt die Messwerte, Max nennt und ordnet nach
   ihnen.
+
+### T6 · Faustregeln aus dem Netz (P14) in Max und „Normal“
+
+Das Forschungsprojekt hat im Paket P14 aus den Abweichungen eines selbst trainierten Netzes von der
+Heuristik acht Faustregeln abgeleitet und im Rust-Nachbau der Heuristik gemessen (zusammen
++0,106 SP je Sitz und Partie). Quelle: `Schafkopf_Paper/notizen/faustregeln-aus-netz.md`.
+
+- **Umfang:** Die acht Regeln K1v–K5v, K7v–K9v im Stil von `STRATEGIEN.md` in die bestehenden
+  Gruppen einreihen (Quelle NETZ), in Max erkennen und begründen, im Bot „Normal“ als Abwandlung
+  der Heuristik spielen. Prüfen, ob „Stark“ (Probespiele mit „Normal“) mitprofitiert.
+- **Messung:** In der App nachmessen wie P14/T4 (gepaarter Vergleich gegen das alte „Normal“,
+  20 000 Spiele, höchstens 1500 Lagen je Regel). Übernommen wird nur, was mehr als zwei
+  Standardfehler über null liegt; der Rest wird begründet verworfen. Gesamteffekt neues gegen altes
+  „Normal“; danach alle Max-Regeln neu messen (T4), weil sich die Heuristik ändert.
+- **Grenzen:** Ansage-Tabellen bleiben, wie sie sind. Nur Sauspiel, Solo, Wenz und Farbwenz (dort
+  hat P14 gemessen); in Geier, Eisenbahner, Hawaii und den Hochzeiten spielt „Normal“ wie bisher.
+- **Modell:** Opus.
+- **Abnahme:** Tabelle mit P14- und App-Wert je Regel und Urteil in `STRATEGIEN.md`; Gesamteffekt
+  gemessen; je übernommener Regel eine feste Lage für Max (`faelle.ts`) und Bot-Tests; Texte in
+  `de.ts`; Faustregel-PDF neu gebaut; `check` sauber.
+- **Stand:** umgesetzt (06.12.2026), Branch `claude/p14-faustregeln-521c57`, noch nicht in `main`.
+  - **Übernommen (7):** `spieler.einzel.verlierer.abwerfen` (+47,0 ± 4,1 ct je Lage),
+    `spieler.letzter.trumpf.einzeln` (+31,1 ± 3,3), `spieler.einzel.klein.ohne.hohe` (+27,6 ± 3,1),
+    `kontra.einzel.vier.truempfe` (+24,3 ± 3,2; zu selten für 20 000 Spiele, gemessen in 200 000),
+    `gegner.einzel.vorschmieren.leer` (+4,5 ± 1,5), `spieler.ruf.verlierer.abwerfen` (+4,1 ± 0,6),
+    `gegner.hoechsten.trumpf.halten` (+1,0 ± 0,4).
+  - **Verworfen (1):** `karte.partner.absichern.ohne.top` (+1,7 ± 0,9 ct, 1,9 SE; bei 100 000
+    Spielen +1,3 ± 0,35 – zu klein für die Schwelle).
+  - **Gesamteffekt:** neues „Normal“ gegen altes +1,90 ± 0,04 ct je Sitz und Spiel (100 000 Spiele,
+    jeder Sitz; mit Kontra +1,91 ± 0,04).
+  - **Stark:** profitiert nicht messbar (mit gegen ohne Netzregeln −0,3 ± 0,7 ct je Spiel, 3200 Spiele).
+  - **Max:** sieben neue Regeln mit festen Lagen und Texten; alle 41 Regeln neu gemessen (T4), neue
+    Regeln in der Max-Fassung 3,4–34,4 ct, `gegner.hoechsten.trumpf.halten` ohne messbaren Nutzen,
+    `kontra.einzel.vier.truempfe` zu selten. Faustregel-PDF liest die Werte jetzt aus den Messdateien.
+  - Code: `packages/bots/src/netzregeln.ts` (Erkennung für Bot und Tutor), Option
+    `netzregeln: false` an `createHeuristicBot`/`createStrongBot` für das alte Verhalten (nur
+    Messungen); Messung `packages/bots/scripts/netzregeln-messen.ts` hinter `NETZ_MESSEN`.
+    Ergebnisse in `packages/bots/messungen/p14/`, Tabelle in `STRATEGIEN.md`, „Faustregeln aus dem
+    Netz“.
 
 ---
 

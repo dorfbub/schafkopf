@@ -1,0 +1,10 @@
+{
+  "regeln": [],
+  "stark": {
+    "spiele": 3200,
+    "paare": 3200,
+    "cents": -0.321875,
+    "fehler": 0.663691295101595,
+    "verschieden": 620
+  }
+}

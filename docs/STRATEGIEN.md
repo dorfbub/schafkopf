@@ -14,12 +14,13 @@ Inhalt:
 1. [Was die Bots schon wissen](#was-die-bots-schon-wissen)
 2. [Quellen](#quellen)
 3. [Widersprüche und Entscheidungen](#widersprüche-und-entscheidungen)
-4. [Der Katalog](#der-katalog) – 34 Faustregeln
+4. [Der Katalog](#der-katalog) – 41 Faustregeln
 5. [Messung der Faustregeln](#messung-der-faustregeln-t4) – Wert je Regel in Cent
-6. [Didaktik](#didaktik) – wie der Tutor fragt, rät und bewertet
-7. [Wie der Tutor rechnet](#wie-der-tutor-rechnet) – Schwellen, Automatikmodus, Grenzen
-8. [Gewichtete Verteilungen (B5)](#gewichtete-verteilungen-b5) – was die Suche aus dem Verhalten der anderen schließt
-9. [Textvorschläge für die Oberfläche](#textvorschläge-für-die-oberfläche)
+6. [Faustregeln aus dem Netz (P14)](#faustregeln-aus-dem-netz-p14) – Übernahme in Max und „Normal“, Nachmessung
+7. [Didaktik](#didaktik) – wie der Tutor fragt, rät und bewertet
+8. [Wie der Tutor rechnet](#wie-der-tutor-rechnet) – Schwellen, Automatikmodus, Grenzen
+9. [Gewichtete Verteilungen (B5)](#gewichtete-verteilungen-b5) – was die Suche aus dem Verhalten der anderen schließt
+10. [Textvorschläge für die Oberfläche](#textvorschläge-für-die-oberfläche)
 
 ---
 
@@ -63,6 +64,10 @@ Trumpfstärke des Spiels plus Sauen. Re nur mit deutlich mehr, als das Spiel bra
   ungesehene kleinere Karten derselben Farbe, in einer Farbe, die er noch haben kann), bleiben
   niedrig, solange er noch kommt, und werfen hohe Karten ab, wenn sie nicht bedienen können –
   die kleinen brauchen sie zum Anspielen (seit B4).
+- Seit P14 spielt „Normal“ sieben Faustregeln aus dem Netz (`packages/bots/src/netzregeln.ts`), die
+  vor den Ketten oben greifen: als Spieler billige Stiche nicht stechen, ohne Ober und Unter klein
+  ziehen, den letzten Trumpf nicht unter den höheren werfen; als Gegenspieler vorschmieren und den
+  höchsten Trumpf aufheben; Kontra mit vier Trümpfen. Einzeln in den Gruppen unten (Quelle NETZ).
 - Ramsch (Annahme 74): Stiche und Augen vermeiden, unter einer höheren Karte die eigenen hohen
   Karten loswerden; Durchmarsch nur mit fast sicherem Blatt; hat ein anderer alle Stiche, einen
   sicheren Stich nehmen.
@@ -86,6 +91,7 @@ der Heuristik. Diese Suche ist die Rechnung des Tutors (siehe [unten](#wie-der-t
 | PG     | pagat.com, Schafkopf und Ramsch – ein einziger Stich, auch ohne Augen, verhindert den Durchmarsch.                                                                                                       |
 | BOT    | Die eigenen Bots (B1–B3), siehe oben; über viele Simulationen grob abgestimmt.                                                                                                                           |
 | WT     | Verbreitetes Wissen am Wirtshaustisch, ohne einzelne schriftliche Quelle. So gekennzeichnet, wo nichts anderes vorliegt.                                                                                 |
+| NETZ   | Aus dem Netz (Forschungspaket P14): Abweichungen eines per Selbstspiel trainierten Netzes von der Heuristik, als Regel gefasst und gemessen. Begründungen sind Deutungen der Lagen, keine Quellen.       |
 
 Alle Texte hier sind eigene Zusammenfassungen; zitiert wird nichts. Von D1 und D2 waren nur
 Inhaltsverzeichnis und Leseprobe zugänglich – die Kapitelüberschriften nennen die Technik, die
@@ -137,6 +143,16 @@ Begründungen hier sind eigene.
    anderen (auch „weiter“), Kontra und gespielte Karten zählen als weiche Wahrscheinlichkeit, beim
    starken Bot am Tisch wie bei Max; auch Bettel und die Mitspieler eines Hochzeitsspiels sind
    eingeschlossen (siehe [Gewichtete Verteilungen](#gewichtete-verteilungen-b5)).
+9. **Faustregeln aus dem Netz (P14) gegen ältere Regeln.** Drei der neuen Regeln widersprechen
+   älteren in einer engen Lage: `spieler.einzel.klein.ohne.hohe` korrigiert `spieler.solo.von.oben`
+   (ohne Ober und Unter nicht von oben), `spieler.letzter.trumpf.einzeln` ist eine Ausnahme zu
+   `spieler.trumpf.ziehen`, `kontra.einzel.vier.truempfe` eine Ausnahme zu
+   `kontra.gegen.einzelspiel` (Kontra schon ab Stärke −2). **Entscheidung:** Die Regeln aus dem
+   Netz stehen vor den älteren und gelten, weil sie in genau diesen Lagen gemessen besser sind;
+   der Bot „Normal“ spielt sie seit P14 auch (siehe [Faustregeln aus dem
+   Netz](#faustregeln-aus-dem-netz-p14)). `karte.partner.absichern.ohne.top` (Ausnahme zu
+   `karte.nicht.vorschnell.schmieren`) ist in der App nicht über zwei Standardfehler gekommen und
+   bleibt draußen.
 
 ## Der Katalog
 
@@ -308,6 +324,19 @@ Die Zahl der getauschten Karten ist bei der arabischen Hochzeit zwei statt eins;
   starkem Trumpfblatt angenommen.
 - **Quelle:** BOT (Annahme 71); D2 (Kapitel zum Kontra, Klappentext).
 
+#### `kontra.einzel.vier.truempfe`
+
+- **Bereich:** Kontra.
+- **Wann:** Man darf Kontra geben, gegen ein Solo, einen Wenz oder einen Farbwenz. Man hat
+  mindestens vier Trümpfe, höchstens eine Farbsau, und die Kontra-Stärke (wie bei
+  `kontra.gegen.einzelspiel`) ist mindestens −2.
+- **Begründung (Deutung):** Trumpflänge stört ein Einzelspiel stärker, als die Formel annimmt: Der
+  Spieler bekommt seine Trümpfe nicht durch. Sauen zählen in der Formel viel, nützen gegen ein Solo
+  aber weniger.
+- **Ausnahmen:** Ausnahme zu `kontra.gegen.einzelspiel` (dort erst ab 0), siehe Widerspruch 9.
+  Gegen einen stärker spielenden Alleinspieler („Stark“) ist der Nutzen nicht gesichert (P14).
+- **Quelle:** NETZ (P14, K9v).
+
 #### `kontra.gegen.einzelspiel`
 
 - **Bereich:** Kontra.
@@ -329,6 +358,39 @@ Die Zahl der getauschten Karten ist bei der arabischen Hochzeit zwei statt eins;
 
 ### Kartenspiel: Spielerpartei
 
+#### `spieler.einzel.verlierer.abwerfen`
+
+- **Bereich:** Spieler im Einzelspiel (Solo, Wenz, Farbwenz), Zugeben an dritter oder vierter Stelle.
+- **Wann:** Eine Farbe ist angespielt, man kann sie nicht bedienen, im Stich liegen höchstens neun
+  Augen, und man hat einen Verlierer – eine Farbkarte, die nicht die höchste ihrer Farbe ist.
+- **Begründung (Deutung):** Einen billigen Stich zu stechen kostet einen Trumpf, der später zum
+  Ziehen oder für einen vollen Stich fehlt. Der Verlierer wäre ohnehin ein verlorener Stich; so geht
+  er in einem Stich mit wenig Augen weg. Man wirft den billigsten Verlierer ab.
+- **Ausnahmen:** Keine Sau und keine sonst höchste Farbkarte abwerfen; bei mehr Augen im Stich gilt
+  das Stechen (die pauschale Fassung ohne diese Bedingungen verliert, P14).
+- **Quelle:** NETZ (P14, K1v).
+
+#### `spieler.ruf.verlierer.abwerfen`
+
+- **Bereich:** Ansager im Sauspiel, Zugeben.
+- **Wann:** Wie oben, an beliebiger Stelle: Man kann nicht bedienen, der bekannte Partner liegt
+  nicht vorn, im Stich liegen höchstens acht Augen, und man hält den höchsten Trumpf im Spiel.
+- **Begründung (Deutung):** Mit dem höchsten Trumpf behält man die Kontrolle. Ein billiger Stich ist
+  den Trumpf nicht wert, und der Verlierer wird nebenbei los.
+- **Ausnahmen:** keine.
+- **Quelle:** NETZ (P14, K2v).
+
+#### `spieler.einzel.klein.ohne.hohe`
+
+- **Bereich:** Spieler im Einzelspiel, man kommt heraus.
+- **Wann:** Man hat mindestens zwei Trümpfe, aber keinen Ober und keinen Unter (im Wenz und
+  Farbwenz: keinen Unter), und der eigene höchste Trumpf ist nicht der höchste im Spiel.
+- **Begründung (Deutung):** Der höchste eigene Trumpf fiele unter den höheren des Gegners. Mit dem
+  kleinsten zieht man dessen Trumpf billiger heraus und behält die mittleren.
+- **Ausnahmen:** Korrigiert `spieler.solo.von.oben` für diese Lage (Widerspruch 9); das Ziehen
+  selbst (`spieler.trumpf.ziehen`) bleibt richtig, nur die Karte ändert sich.
+- **Quelle:** NETZ (P14, K3v).
+
 #### `spieler.solo.von.oben`
 
 - **Bereich:** Spieler (Einzelspiel, man kommt heraus).
@@ -339,6 +401,16 @@ Die Zahl der getauschten Karten ist bei der arabischen Hochzeit zwei statt eins;
 - **Ausnahmen:** In einem sehr starken Spiel kann ein kleiner Trumpf oder ein Spatz zuerst besser
   sein, damit die Gegner ihre Schmierkarten nicht zurückhalten (D2 4.7, 4.18).
 - **Quelle:** WB; D2 4.5; BOT.
+
+#### `spieler.letzter.trumpf.einzeln`
+
+- **Bereich:** Spielerpartei (Spieler oder Mitspieler, der sich kennt), man kommt heraus.
+- **Wann:** Man hat nur noch einen Trumpf, draußen ist genau ein Trumpf, und der ist höher.
+- **Begründung (Deutung):** Der eigene Trumpf fiele unter den höheren. Behält man ihn, sticht man
+  später eine Farbe des Gegners. Also Farbe: eine sichere Sau mit den meisten Augen, sonst die
+  billigste Farbkarte.
+- **Ausnahmen:** Ausnahme zu `spieler.trumpf.ziehen` (Widerspruch 9).
+- **Quelle:** NETZ (P14, K4v).
 
 #### `spieler.trumpf.ziehen`
 
@@ -381,6 +453,28 @@ Die Zahl der getauschten Karten ist bei der arabischen Hochzeit zwei statt eins;
 - **Quelle:** D1 2.1, 2.8; D2 2.1–2.3.
 
 ### Kartenspiel: Gegenspieler
+
+#### `gegner.einzel.vorschmieren.leer`
+
+- **Bereich:** Gegenspieler gegen ein Einzelspiel, Zugeben an zweiter Stelle.
+- **Wann:** Der Spieler hat eine Karte ohne Augen angespielt, man kann weder bedienen noch stechen,
+  und draußen ist mehr als ein Trumpf.
+- **Begründung (Deutung):** Zwei Mitspieler kommen noch und können den Stich holen. Die Sau oder
+  Zehn wäre später, wenn man frei ist, eher verloren – also jetzt vorschmieren.
+- **Ausnahmen:** Nicht an dritter Stelle und nicht bei schon besetztem Stich (die pauschale Fassung
+  verliert, P14).
+- **Quelle:** NETZ (P14, K5v).
+
+#### `gegner.hoechsten.trumpf.halten`
+
+- **Bereich:** Gegenspieler im Sauspiel, Zugeben bei angespieltem Trumpf.
+- **Wann:** Die Spielerpartei (oder ein noch Unbekannter) liegt vorn, im Stich liegen höchstens elf
+  Augen, man hält den höchsten Trumpf im Spiel, hat aber nicht mehr Trümpfe, als draußen sind.
+- **Begründung (Deutung):** Der höchste Trumpf ist ein sicherer Stich, den man sich für einen Stich
+  mit mehr Augen aufhebt; für einen billigen Trumpfstich ist er zu schade. Man gibt den kleinsten
+  Trumpf zu.
+- **Ausnahmen:** keine.
+- **Quelle:** NETZ (P14, K7v).
 
 #### `gegner.rufsau.suchen`
 
@@ -542,7 +636,7 @@ Die Zahl der getauschten Karten ist bei der arabischen Hochzeit zwei statt eins;
 
 ## Messung der Faustregeln (T4)
 
-Jede der 34 Regeln hat einen gemessenen Wert (oder ist begründet „zu selten“): Wie viele Cent bringt es im Schnitt, sie in einer Lage zu
+Jede der 41 Regeln hat einen gemessenen Wert (oder ist begründet „zu selten“): Wie viele Cent bringt es im Schnitt, sie in einer Lage zu
 befolgen, statt die beste andere Möglichkeit zu nehmen? Max nennt bei mehreren greifenden Regeln
 die mit dem höheren Wert zuerst und darf den Wert in der Begründung nennen („Gemessen bringt sie im
 Schnitt etwa 8 Cent“) – aber nur, wenn er sicher über null liegt (mehr als zwei Standardfehler).
@@ -580,42 +674,49 @@ Lage für ein Re (0 Vorkommen in 20 000 Spielen). Auch **`bettel.spieler.drunter
 – die Zahlen stehen mit großem Fehler in der Tabelle, ein Wert wird dafür nicht genannt.
 Die Hochzeitsregeln und `karte.abspatzen`/`karte.abspatzen.trumpf` sind nach dem Merge von T3 neu gemessen; alle übrigen Regeln hat T3 nicht verändert (Vergleich von `rules.ts`).
 
-### Ergebnis (Stand: 20 000 Spiele, 34 Regeln, nach B4 und T5)
+### Ergebnis (Stand: 20 000 Spiele, 41 Regeln, nach T6)
 
 | Regel                                | Wert (ct) | ± Fehler | Lagen | Vorkommen je Spiel | Urteil                |
 | ------------------------------------ | --------: | -------: | ----: | -----------------: | --------------------- |
-| `ansage.wenz.unter.und.farben`       |      65,1 |      3,3 |  1500 |              0,281 | nützlich              |
-| `ansage.tout.nur.sicher`             |      56,4 |      4,3 |  1500 |              0,593 | nützlich              |
-| `ansage.solo.trumpflaenge`           |      55,1 |      3,2 |  1500 |              1,152 | nützlich              |
-| `ansage.sauspiel.grundblatt`         |      31,1 |      2,5 |  1500 |              1,276 | nützlich              |
-| `kontra.gegen.einzelspiel`           |      30,3 |      1,4 |  1500 |              0,326 | nützlich              |
-| `karte.stechen.lohnt`                |      26,4 |      2,6 |  1500 |              0,797 | nützlich              |
-| `ansage.bettel.nur.sicher`           |      25,3 |      2,1 |  1500 |              0,220 | nützlich              |
-| `bettel.spieler.drunter`             |      20,1 |      4,6 |   626 |              0,160 | nützlich              |
-| `zweikampf.eigener.wert`             |      17,0 |      2,6 |  1500 |              2,416 | nützlich              |
-| `spieler.farbe.nach.trumpf`          |      15,8 |      2,5 |  1500 |              0,623 | nützlich              |
-| `kontra.gegen.partnerspiel`          |      13,2 |      0,6 |  1500 |              0,189 | nützlich              |
-| `spieler.trumpf.ziehen`              |      11,8 |      2,2 |  1500 |              2,688 | nützlich              |
-| `hochzeit.zwei.sauen`                |       7,0 |      1,1 |  1113 |              0,135 | nützlich              |
+| `ansage.wenz.unter.und.farben`       |      76,2 |      3,1 |  1500 |              0,281 | nützlich              |
+| `ansage.solo.trumpflaenge`           |      59,5 |      3,2 |  1500 |              1,152 | nützlich              |
+| `ansage.tout.nur.sicher`             |      55,7 |      4,1 |  1500 |              0,593 | nützlich              |
+| `spieler.einzel.verlierer.abwerfen`  |      34,4 |      3,9 |  1500 |              0,083 | nützlich              |
+| `kontra.gegen.einzelspiel`           |      34,3 |      1,3 |  1500 |              0,326 | nützlich              |
+| `ansage.sauspiel.grundblatt`         |      33,3 |      2,5 |  1500 |              1,276 | nützlich              |
+| `spieler.letzter.trumpf.einzeln`     |      32,5 |      3,0 |  1162 |              0,080 | nützlich              |
+| `karte.stechen.lohnt`                |      27,8 |      2,5 |  1500 |              0,841 | nützlich              |
+| `ansage.bettel.nur.sicher`           |      26,0 |      2,1 |  1500 |              0,220 | nützlich              |
+| `bettel.spieler.drunter`             |      19,6 |      4,7 |   626 |              0,160 | nützlich              |
+| `zweikampf.eigener.wert`             |      15,0 |      2,5 |  1500 |              2,416 | nützlich              |
+| `kontra.gegen.partnerspiel`          |      13,4 |      0,6 |  1500 |              0,189 | nützlich              |
+| `spieler.einzel.klein.ohne.hohe`     |      13,2 |      3,4 |  1060 |              0,059 | nützlich              |
+| `spieler.farbe.nach.trumpf`          |      11,5 |      2,4 |  1500 |              0,556 | nützlich              |
+| `spieler.solo.von.oben`              |       8,5 |      2,9 |  1500 |              0,715 | nützlich              |
+| `spieler.trumpf.ziehen`              |       8,3 |      2,1 |  1500 |              2,610 | nützlich              |
+| `hochzeit.zwei.sauen`                |       7,8 |      1,0 |  1113 |              0,135 | nützlich              |
 | `hochzeit.ablehnen.schwach`          |       5,6 |      0,9 |  1217 |              0,061 | nützlich              |
-| `gegner.kein.trumpf.anspielen`       |       4,8 |      0,9 |  1500 |              1,671 | nützlich              |
-| `spieler.solo.von.oben`              |       3,4 |      3,0 |  1500 |              0,719 | kein messbarer Nutzen |
-| `bettel.gegner.klein`                |       2,7 |      0,7 |  1500 |              0,360 | nützlich              |
-| `ramsch.hoch.drunter`                |       2,7 |      0,8 |   785 |              0,115 | nützlich              |
-| `gegner.kurzer.weg.lange.farbe`      |       2,5 |      1,2 |  1500 |              0,547 | nützlich              |
-| `karte.schmieren`                    |       2,4 |      0,6 |  1500 |              1,476 | nützlich              |
-| `karte.nicht.vorschnell.schmieren`   |       2,4 |      0,7 |  1500 |              0,816 | nützlich              |
-| `karte.abspatzen`                    |       1,9 |      0,8 |  1500 |              4,192 | nützlich              |
+| `gegner.einzel.vorschmieren.leer`    |       4,8 |      1,3 |   741 |              0,038 | nützlich              |
+| `gegner.kein.trumpf.anspielen`       |       4,6 |      0,9 |  1500 |              1,650 | nützlich              |
+| `bettel.gegner.klein`                |       3,5 |      0,8 |  1500 |              0,360 | nützlich              |
+| `karte.schmieren`                    |       3,5 |      0,7 |  1500 |              1,411 | nützlich              |
+| `spieler.ruf.verlierer.abwerfen`     |       3,4 |      0,6 |   782 |              0,041 | nützlich              |
+| `ramsch.hoch.drunter`                |       3,1 |      0,9 |   785 |              0,115 | nützlich              |
+| `karte.abspatzen`                    |       2,1 |      0,8 |  1500 |              4,127 | nützlich              |
 | `hochzeit.zurueckgeben.farbe.frei`   |       1,9 |      0,5 |  1121 |              0,056 | nützlich              |
+| `gegner.sau.frisch`                  |       1,8 |      0,9 |  1500 |              0,795 | kein messbarer Nutzen |
 | `hochzeit.zurueckgeben.klein`        |       1,6 |      0,5 |  1287 |              0,064 | nützlich              |
-| `karte.farbe.freimachen`             |       1,3 |      1,3 |  1500 |              1,640 | kein messbarer Nutzen |
-| `karte.abspatzen.trumpf`             |       1,2 |      0,4 |  1500 |              2,424 | nützlich              |
-| `gegner.rufsau.suchen`               |       1,0 |      0,4 |  1500 |              0,410 | nützlich              |
-| `spieler.rufsau.nicht.selbst.suchen` |       0,6 |      0,5 |  1500 |              0,519 | kein messbarer Nutzen |
-| `mitspieler.trumpf.spielen`          |       0,4 |      0,4 |  1500 |              0,243 | kein messbarer Nutzen |
-| `gegner.sau.frisch`                  |       0,1 |      0,9 |  1500 |              0,781 | kein messbarer Nutzen |
-| `ansage.zu.schwach`                  |      -0,3 |      0,3 |  1500 |              2,147 | kein messbarer Nutzen |
-| `karte.hinten.billig.stechen`        |      -0,5 |      1,3 |  1500 |              0,159 | kein messbarer Nutzen |
+| `karte.hinten.billig.stechen`        |       1,4 |      1,3 |  1500 |              0,173 | kein messbarer Nutzen |
+| `spieler.rufsau.nicht.selbst.suchen` |       1,3 |      0,4 |  1500 |              0,523 | nützlich              |
+| `karte.nicht.vorschnell.schmieren`   |       1,3 |      0,7 |  1500 |              0,868 | kein messbarer Nutzen |
+| `gegner.kurzer.weg.lange.farbe`      |       1,0 |      1,1 |  1500 |              0,574 | kein messbarer Nutzen |
+| `gegner.hoechsten.trumpf.halten`     |       0,7 |      0,4 |  1500 |              0,216 | kein messbarer Nutzen |
+| `karte.abspatzen.trumpf`             |       0,6 |      0,5 |  1500 |              2,331 | kein messbarer Nutzen |
+| `gegner.rufsau.suchen`               |       0,5 |      0,4 |  1500 |              0,394 | kein messbarer Nutzen |
+| `mitspieler.trumpf.spielen`          |       0,3 |      0,4 |  1500 |              0,276 | kein messbarer Nutzen |
+| `ansage.zu.schwach`                  |      -0,3 |      0,4 |  1500 |              2,147 | kein messbarer Nutzen |
+| `karte.farbe.freimachen`             |      -1,3 |      1,3 |  1500 |              1,651 | kein messbarer Nutzen |
+| `kontra.einzel.vier.truempfe`        |         – |        – |    23 |              0,001 | zu selten             |
 | `re.mit.reserve`                     |         – |        – |     0 |              0,000 | zu selten             |
 | `ramsch.durchmarsch.verhindern`      |         – |        – |    11 |              0,001 | zu selten             |
 
@@ -623,6 +724,20 @@ Die Hochzeitsregeln und `karte.abspatzen`/`karte.abspatzen.trumpf` sind nach dem
 heißt: Der Wert liegt innerhalb von zwei Standardfehlern um null.
 
 ### Einordnung
+
+**Neu gemessen nach T6 (06.12.2026).** Seit T6 spielt „Normal“ die Faustregeln aus dem Netz; alle
+Mitspieler der Messung spielen also anders, und alle 41 Regeln sind neu gemessen. Die neuen Regeln
+stehen in der Tabelle in der Max-Fassung (beste bevorzugte gegen beste andere Möglichkeit nach der
+Suche); ihr Wert als Abwandlung des Bots steht im Abschnitt [Faustregeln aus dem
+Netz](#faustregeln-aus-dem-netz-p14). Gegenüber dem Stand nach T5 (Zahlen unten):
+`spieler.solo.von.oben` ist jetzt nützlich (8,5 ± 2,9, vorher 3,4 ± 3,0),
+`spieler.rufsau.nicht.selbst.suchen` knapp nützlich (1,3 ± 0,4); ohne messbaren Nutzen sind jetzt
+`karte.nicht.vorschnell.schmieren` (1,3 ± 0,7), `karte.abspatzen.trumpf` (0,6 ± 0,5),
+`gegner.rufsau.suchen` (0,5 ± 0,4) und `gegner.kurzer.weg.lange.farbe` (1,0 ± 1,1). Keine Regel misst
+sicher negativ. `gegner.hoechsten.trumpf.halten` bringt in der Max-Fassung keinen messbaren Nutzen
+(0,7 ± 0,4), als Abwandlung des Bots aber schon (+1,0 ± 0,4); Max lehrt sie ohne Wert.
+`kontra.einzel.vier.truempfe` ist in 20 000 Spielen zu selten (23 Lagen). Die folgenden Punkte
+beschreiben den Stand nach B4/T5.
 
 Stand nach B4 (Ansage-Tabellen und Bettel-Korrektur): Die Heuristik spielt und sagt jetzt anders an,
 darum wurden alle Regeln neu gemessen. Zwischenstand vor B4 (nur zum Vergleich): Spalte „vorher“.
@@ -696,6 +811,117 @@ Einzelne Regeln: `TUTOR_MESSEN_REGELN=karte.schmieren,… TUTOR_MESSEN=1 npx vit
 Gemessen auf AMD Ryzen 7 7800X3D (8 Kerne, 16 Threads), Node 22. Ohne Parameter sind es 3000 Spiele
 und 300 Lagen je Regel. Die Messung ist über die Seeds reproduzierbar (gleiche Zahlen bei gleichem Stand
 des Codes). Nach einer Regeländerung die betroffene Regel neu messen.
+
+## Faustregeln aus dem Netz (P14)
+
+Das Forschungsprojekt (Repos `Schafkopf_ML`, `Schafkopf_Paper`, Paket P14) hat ein per Selbstspiel
+trainiertes Netz gegen die Heuristik antreten lassen und dort, wo es anders spielt, flache
+Entscheidungsbäume über lesbare Merkmale der Lage gezogen. Daraus entstanden acht verfeinerte Regeln
+(K1v–K5v, K7v–K9v), jede als Abwandlung der Heuristik gemessen – allerdings im Rust-Nachbau der
+Heuristik und in Spielpunkten nach TO25. Paket T6 übernimmt sie in Max und in den Bot „Normal“ und
+misst sie in der App nach. Code: `packages/bots/src/netzregeln.ts` (eine Erkennung für Bot und
+Tutor), Messung `packages/bots/scripts/netzregeln-messen.ts`.
+
+### Verfahren
+
+Wie P14 („Abwandlung gegen Heuristik“) auf den Seeds der T4-Messung: Alle vier Sitze spielen das
+**alte „Normal“** (`createHeuristicBot(seed, { netzregeln: false })`; Spiel _i_: Seed _i_, Geber
+_i_ mod 4, Bots Seed 2000 + 4*i* + Sitz). Je Regel, Sitz und Spiel zählt das erste Vorkommen, an dem
+die Wahl der Regel von der Wahl der Heuristik abweicht. Das Spiel wird dann noch einmal gespielt, nur
+an dieser Stelle mit der Wahl der Regel; danach spielt wieder die alte Heuristik. Wert = Zahlung des
+Sitzes mit Regel minus ohne (Cent), Fehler = Standardfehler. 20 000 Spiele, höchstens 1500 Lagen je
+Regel (16 Teile zu je höchstens 94 Lagen, daher bis 1504). Übernommen wird nur, was mehr als zwei
+Standardfehler über null liegt. Die Kontra-Regel misst mit eingeschaltetem Kontra.
+
+Anders als bei T4 vergleicht diese Messung nicht „beste bevorzugte gegen beste andere Möglichkeit
+nach der Suche“, sondern genau die Abwandlung, die der Bot spielt. Das ist die Frage, ob „Normal“
+damit besser wird. Den Wert für Max (Suche, T4) steht in der Tabelle der T4-Messung.
+
+### Ergebnis (Stand 06.12.2026)
+
+| Kürzel | Regel                               | P14 (SP, Rust)        | App (ct)             | Lagen | abweichend je Spiel | Urteil        |
+| ------ | ----------------------------------- | --------------------- | -------------------- | ----: | ------------------: | ------------- |
+| K1v    | `spieler.einzel.verlierer.abwerfen` | +1,93 ± 0,15 (13 SE)  | +47,0 ± 4,1 (11 SE)  |  1451 |               0,087 | übernommen    |
+| K4v    | `spieler.letzter.trumpf.einzeln`    | +1,32 ± 0,11 (12 SE)  | +31,1 ± 3,3 (9 SE)   |  1079 |               0,054 | übernommen    |
+| K3v    | `spieler.einzel.klein.ohne.hohe`    | +1,03 ± 0,09 (12 SE)  | +27,6 ± 3,1 (9 SE)   |  1017 |               0,056 | übernommen    |
+| K9v    | `kontra.einzel.vier.truempfe`       | +1,26 ± 0,16 (8 SE)   | +24,3 ± 3,2 (8 SE)¹  |   252 |              0,0013 | übernommen¹   |
+| K5v    | `gegner.einzel.vorschmieren.leer`   | +0,20 ± 0,05 (4 SE)   | +4,5 ± 1,5 (3,0 SE)  |   486 |               0,025 | übernommen    |
+| K2v    | `spieler.ruf.verlierer.abwerfen`    | +0,35 ± 0,04 (9 SE)   | +4,1 ± 0,6 (7,5 SE)  |   910 |               0,046 | übernommen    |
+| K7v    | `gegner.hoechsten.trumpf.halten`    | +0,13 ± 0,04 (4 SE)   | +1,0 ± 0,4 (2,9 SE)  |  1504 |               0,184 | übernommen    |
+| K8v    | `karte.partner.absichern.ohne.top`  | +0,09 ± 0,04 (2,3 SE) | +1,7 ± 0,9 (1,9 SE)² |  1504 |               0,116 | **verworfen** |
+
+¹ In 20 000 Spielen nur 23 Lagen (+28,7 ± 8,9) – nach T4 „zu selten“ (unter 30). Weil die Lage so
+selten ist, ist das Suchfenster auf 200 000 Spiele erweitert (Seeds 1–200 000, alle Lagen): 252
+Lagen, +24,3 ± 3,2. Übernommen mit dem Vorbehalt aus P14: Mit „Stark“ als Fortsetzung war die Regel
+dort nicht gesichert (+0,28 ± 0,36 SP); gegen einen stärkeren Alleinspieler bringt Kontra weniger.
+Mit den Standardregeln (Kontra aus) greift sie nie.
+
+² Nach der Abnahme-Schwelle verworfen. Mit 100 000 Spielen und bis zu 20 000 Lagen läge sie bei
++1,3 ± 0,35 ct (10 913 Lagen); der Nutzen ist also wohl da, aber so klein, dass die T4-Messung ihn
+nicht vom Rauschen trennt. Ihre Erkennung bleibt im Code (`NETZ_VERWORFEN`), damit die Messung
+wiederholbar ist; Max und „Normal“ nutzen sie nicht.
+
+**Abweichungen von P14:** Rangfolge, Häufigkeiten und SE-Vielfache stimmen gut überein – der
+TS-Bot und der Rust-Nachbau spielen in diesen Lagen gleich. Die Umrechnung SP → Cent ist nicht fest
+(Solo zählt in der App fünf Sauspiel-Tarife, in TO25 weniger), daher wiegen die Einzelspiel-Regeln
+(K1v, K3v, K4v, K9v) in Cent etwa 20–27 ct je SP, die Sauspiel-Regeln (K2v, K7v) etwa 8–12 ct je SP.
+Etwas schwächer als in P14 sind K5v (3,0 statt 3,9 SE) und K7v (2,9 statt 3,6 SE); beide bleiben
+über der Schwelle. K4v weicht seltener von der Heuristik ab (0,054 statt 0,090 je Spiel), weil die
+App-Heuristik in dieser Lage öfter schon eine Farbe spielt.
+
+### Gesamteffekt auf „Normal“
+
+Duplikat wie in P14: Ein Sitz spielt das neue „Normal“ (alle sieben Regeln), die anderen drei das
+alte; Vergleich mit derselben Verteilung nur mit altem „Normal“. Jedes Spiel einmal je Sitz.
+
+| Regelsatz              |  Spiele | Vergleiche | neu − alt je Sitz und Spiel | verschieden |
+| ---------------------- | ------: | ---------: | --------------------------: | ----------: |
+| Standard (Kontra aus)  | 100 000 |    400 000 |         **+1,90 ± 0,04 ct** |      15 058 |
+| mit Kontra             | 100 000 |    400 000 |         **+1,91 ± 0,04 ct** |      15 192 |
+| zum Vergleich: mit K8v | 100 000 |    400 000 |             +1,94 ± 0,05 ct |      18 549 |
+
+P14 maß im Rust-Nachbau +0,106 ± 0,002 SP je Sitz und Partie, rund ein Drittel des Vorsprungs des
+Netzes vor der Heuristik. In der App sind es +1,9 ct, etwa ein Fünftel eines Sauspiel-Tarifs je
+Spiel; die Differenz geht fast ganz auf das Spiel des Alleinspielers zurück (K1v, K3v, K4v).
+
+### Stark
+
+„Stark“ nutzt die Heuristik in seinen Probespielen und übernimmt Kontra von ihr, bekommt die
+Regeln also automatisch (abschaltbar mit `netzregeln: false`). Gemessen: ein Sitz „Stark“ mit gegen
+ohne Netzregeln, die anderen drei das neue „Normal“, 3200 Spiele: **−0,3 ± 0,7 ct je Spiel**, kein
+messbarer Unterschied. Die Suche gleicht die Fehler der alten Heuristik in den Probespielen offenbar
+schon aus. „Stark“ behält die Regeln trotzdem (gleiche Probespiel-Politik wie die Mitspieler).
+
+### Messung wiederholen
+
+```bash
+# Regeln (Abwandlung gegen altes „Normal“), 16 Teile; etwa 1 Minute
+for i in $(seq 0 15); do
+  NETZ_MESSEN=regeln NETZ_SPIELE=20000 NETZ_LAGEN=1500 NETZ_TEIL=$i/16 \
+    npx vitest run packages/bots/test/netzregelnMessen.test.ts &
+done; wait
+# Gesamteffekt (gesamt bzw. gesamt-kontra), 100 000 Spiele; etwa 5 Minuten
+for i in $(seq 0 15); do
+  NETZ_MESSEN=gesamt NETZ_SPIELE=100000 NETZ_TEIL=$i/16 \
+    npx vitest run packages/bots/test/netzregelnMessen.test.ts &
+done; wait
+# Kontra-Regel mit großem Suchfenster
+for i in $(seq 0 15); do
+  NETZ_MESSEN=regeln NETZ_REGELN=kontra.einzel.vier.truempfe NETZ_SPIELE=200000 NETZ_LAGEN=24000 \
+    NETZ_TEIL=$i/16 npx vitest run packages/bots/test/netzregelnMessen.test.ts &
+done; wait
+# Stark mit gegen ohne Netzregeln (teuer: etwa 3 s je Spiel und Prozess)
+for i in $(seq 0 15); do
+  NETZ_MESSEN=stark NETZ_SPIELE=4000 NETZ_TEIL=$i/16 \
+    npx vitest run packages/bots/test/netzregelnMessen.test.ts &
+done; wait
+# zusammenführen (schreibt ergebnis.json in den Ordner)
+NETZ_ZUSAMMEN=1 npx vitest run packages/bots/test/netzregelnMessen.test.ts
+```
+
+Die Rohdaten landen in `packages/bots/messungen/netzregeln/` (nicht eingecheckt; eigener Ordner über
+`NETZ_DIR`). Jede Art in einen eigenen Ordner messen, sonst mischt das Zusammenführen Regeln aus
+verschiedenen Läufen. Gemessen auf AMD Ryzen 7 7800X3D, Node 22, reproduzierbar über die Seeds.
 
 ## Ansage-Tabellen (B4)
 

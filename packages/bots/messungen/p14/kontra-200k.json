@@ -1,0 +1,14 @@
+{
+  "regeln": [
+    {
+      "regel": "kontra.einzel.vier.truempfe",
+      "regelsatz": "kontra",
+      "spiele": 200000,
+      "vorkommen": 252,
+      "abweichend": 252,
+      "lagen": 252,
+      "cents": 24.325396825396826,
+      "fehler": 3.1504199285158743
+    }
+  ]
+}

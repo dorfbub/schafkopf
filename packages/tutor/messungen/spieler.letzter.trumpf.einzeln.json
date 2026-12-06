@@ -1,0 +1,18 @@
+{
+  "regel": "spieler.letzter.trumpf.einzeln",
+  "regelsatz": "standard",
+  "spiele": 20000,
+  "vorkommen": 1595,
+  "lagen": 1162,
+  "cents": 32.45,
+  "fehler": 3.03,
+  "folgt": 24.73,
+  "widerspricht": -7.72,
+  "verschieden": 466,
+  "zuSelten": false,
+  "parameter": {
+    "spiele": 20000,
+    "lagen": 1500,
+    "mindestLagen": 30
+  }
+}

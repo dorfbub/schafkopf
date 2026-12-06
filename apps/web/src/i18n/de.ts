@@ -611,13 +611,20 @@ const RULE_TITLE: Record<string, string> = {
   'hochzeit.zurueckgeben.farbe.frei': 'Mit der Rückgabe eine Farbe frei machen',
   'hochzeit.zurueckgeben.klein': 'Eine kleine Karte zurückgeben',
   'kontra.gegen.partnerspiel': 'Kontra gegen ein Sauspiel nur mit eigenem Spiel',
+  'kontra.einzel.vier.truempfe': 'Mit vier Trümpfen Kontra gegen ein Solo',
   'kontra.gegen.einzelspiel': 'Kontra gegen ein Solo nur mit halber Trumpfstärke',
   're.mit.reserve': 'Re nur mit Reserve',
+  'spieler.einzel.verlierer.abwerfen': 'Allein: billige Stiche nicht stechen',
+  'spieler.ruf.verlierer.abwerfen': 'Mit dem höchsten Trumpf billige Stiche laufen lassen',
+  'spieler.einzel.klein.ohne.hohe': 'Ohne Ober und Unter klein ziehen',
   'spieler.solo.von.oben': 'Im Solo von oben',
+  'spieler.letzter.trumpf.einzeln': 'Den letzten Trumpf nicht unter den höheren werfen',
   'spieler.trumpf.ziehen': 'Als Spielerpartei Trumpf ziehen',
   'spieler.rufsau.nicht.selbst.suchen': 'Die Rufsau nicht selbst suchen',
   'spieler.farbe.nach.trumpf': 'Trümpfe draußen – jetzt die Farben',
   'mitspieler.trumpf.spielen': 'Als Mitspieler Trumpf spielen',
+  'gegner.einzel.vorschmieren.leer': 'Direkt hinter dem Spieler vorschmieren',
+  'gegner.hoechsten.trumpf.halten': 'Den höchsten Trumpf für einen vollen Stich aufheben',
   'gegner.rufsau.suchen': 'Als Gegenspieler die Rufsau suchen',
   'gegner.sau.frisch': 'Die Sau beim ersten Mal',
   'gegner.kurzer.weg.lange.farbe': 'Kurzer Weg, lange Farbe – langer Weg, kurze Farbe',
@@ -661,12 +668,22 @@ const RULE_REASON: Record<string, string> = {
     'Wenn sich keine Farbe frei machen lässt, die kleinste Karte ohne Augen: Sie bleibt in der Partei, und du behältst die guten Karten für deine Stiche.',
   'kontra.gegen.partnerspiel':
     'Kontra lohnt, wenn du selbst ein gutes Sauspiel-Blatt hast. Sonst verdoppelst du vor allem deinen eigenen Verlust.',
+  'kontra.einzel.vier.truempfe':
+    'Vier Trümpfe stören ein Solo mehr, als Sauen helfen: Der Spieler bekommt seine Trümpfe nicht durch. Gemessen lohnt Kontra damit schon etwas unter der halben Trumpfstärke.',
   'kontra.gegen.einzelspiel':
     'Der Spieler hat meist die besten Trümpfe. Kontra lohnt erst mit etwa der Hälfte seiner Trumpfstärke und dazu Sauen.',
   're.mit.reserve':
     'Re verdoppelt noch einmal. Wer Kontra sagt, hat meist Gründe – Re lohnt nur mit deutlich mehr als dem Nötigen.',
+  'spieler.einzel.verlierer.abwerfen':
+    'Für ein paar Augen ist dein Trumpf zu schade, du brauchst ihn zum Ziehen und für volle Stiche. Wirf lieber eine Farbkarte ab, die ohnehin keinen Stich macht.',
+  'spieler.ruf.verlierer.abwerfen':
+    'Mit dem höchsten Trumpf behältst du die Kontrolle. Einen billigen Stich lässt du laufen und wirst dabei eine Farbkarte los, die nie gestochen hätte.',
+  'spieler.einzel.klein.ohne.hohe':
+    'Dein höchster Trumpf fiele unter einen höheren der Gegner. Mit dem kleinsten ziehst du deren Trumpf billiger heraus und behältst die mittleren.',
   'spieler.solo.von.oben':
     'Der höchste Trumpf ist ein sicherer Stich und zieht jedem Gegner einen Trumpf. So bleibt weniger, womit sie deine Sauen stechen.',
+  'spieler.letzter.trumpf.einzeln':
+    'Draußen ist nur noch ein Trumpf, und der ist höher als deiner. Spielst du deinen an, fällt er umsonst; behältst du ihn, stichst du später eine Farbe.',
   'spieler.trumpf.ziehen':
     'Solange die Gegner Trümpfe haben, stechen sie deine Sauen. Trumpf zwingt sie zum Bedienen; danach gehören die Farben dir.',
   'spieler.rufsau.nicht.selbst.suchen':
@@ -675,6 +692,10 @@ const RULE_REASON: Record<string, string> = {
     'Jetzt sticht niemand mehr ein. Erst Sauen und sichere Farbkarten heimbringen; jeder weitere Trumpf wäre verschenkt.',
   'mitspieler.trumpf.spielen':
     'Mit Trumpf oder der Rufsau gibst du dich als Partner zu erkennen und hilfst, die Trümpfe der Gegner zu ziehen.',
+  'gegner.einzel.vorschmieren.leer':
+    'Der Spieler hat einen leeren Stich angespielt, und hinter dir kommen zwei Partner, die ihn noch holen können. Die Sau oder Zehn wäre später eher verloren.',
+  'gegner.hoechsten.trumpf.halten':
+    'Dein höchster Trumpf ist ein sicherer Stich. Für einen billigen Trumpfstich ist er zu schade; heb ihn für einen Stich mit mehr Augen auf.',
   'gegner.rufsau.suchen':
     'Mit der Ruffarbe zwingst du die Sau heraus: Die Parteien sind klar, und die Sau fällt oft in einen kleinen Stich.',
   'gegner.sau.frisch':
@@ -729,15 +750,27 @@ const HINT: Record<string, HintText> = {
     'Wie viele Stiche würdest du mit dem Trumpf deines Partners selbst machen?',
   'hochzeit.zurueck': () => 'Welche Karte wirst du am leichtesten los?',
   'kontra.gegen.partnerspiel': () => 'Wärst du mit diesem Blatt selbst gern Sauspieler?',
+  'kontra.einzel.vier.truempfe': () => 'Wie viele Trümpfe fehlen dem Spieler, wenn du vier hast?',
   'kontra.gegen.einzelspiel': () => 'Wie viel von der Trumpfstärke des Spielers hältst du?',
   're.mit.reserve': (p, c) =>
     `${seatName(p, 'kontra', c, 'Der Gegner')} glaubt, du verlierst. Hast du genug Reserve für das Doppelte?`,
+  'spieler.einzel.verlierer.abwerfen': (p) =>
+    `Nur ${p.augen ?? 'wenige'} Augen im Stich. Ist dir das einen Trumpf wert?`,
+  'spieler.ruf.verlierer.abwerfen': () =>
+    'Du hältst den höchsten Trumpf. Musst du diesen billigen Stich unbedingt haben?',
+  'spieler.einzel.klein.ohne.hohe': () =>
+    'Wer hat den höheren Trumpf – und was passiert mit deinem höchsten?',
   'spieler.solo.von.oben': () => 'Welcher Trumpf ist gerade der höchste im Spiel?',
+  'spieler.letzter.trumpf.einzeln': () => 'Ein Trumpf ist noch draußen. Ist er höher als deiner?',
   'spieler.trumpf.ziehen': () => 'Womit stechen die Gegner deine Sauen?',
   'spieler.rufsau.nicht.selbst.suchen': () => 'Wer sollte die Rufsau suchen – du oder die Gegner?',
   'spieler.farbe.nach.trumpf': () => 'Kann jetzt noch jemand einstechen?',
   'mitspieler.trumpf.spielen': (p, c) =>
     `Wie zeigst du ${seatName(p, 'spieler', c, 'dem Spieler')}, dass ihr zusammenspielt?`,
+  'gegner.einzel.vorschmieren.leer': () =>
+    'Wer kommt nach dir noch – und kann er den Stich gegen den Spieler holen?',
+  'gegner.hoechsten.trumpf.halten': () =>
+    'Lohnt dieser Stich deinen höchsten Trumpf – oder kommt noch ein besserer?',
   'gegner.rufsau.suchen': () => 'Wie findest du heraus, wer mit dem Spieler spielt?',
   'gegner.sau.frisch': () => 'Wann ist eine Sau am sichersten?',
   'gegner.kurzer.weg.lange.farbe': () =>

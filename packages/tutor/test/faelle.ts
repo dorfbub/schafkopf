@@ -199,6 +199,17 @@ export const FAELLE: Fall[] = [
     expect: isDouble(true),
   },
   {
+    rule: 'kontra.einzel.vier.truempfe',
+    ask: 'double',
+    title: 'Vier Trümpfe mit zwei hohen Obern gegen ein Solo: Kontra (aus dem Netz, P14)',
+    lage: () => {
+      // Kontra-Stärke −1,9: Die Heuristik gäbe noch kein Kontra (ab 0), die Regel schon (ab −2).
+      const hands = deal({ 0: ['EO', 'GO', 'EU', 'H9', 'EA', 'E7', 'G8', 'S7'] }, KONTRA);
+      return at(declare(fixedHand(hands, KONTRA), 1, SOLO_HERZ), 0);
+    },
+    expect: isDouble(true),
+  },
+  {
     rule: 'kontra.gegen.einzelspiel',
     ask: 'double',
     title: 'Gegen einen Wenz ohne Unter und ohne Sau: kein Kontra',
@@ -283,7 +294,81 @@ export const FAELLE: Fall[] = [
     expect: isCard('EA', 'GO', 'H10', 'HK'),
   },
 
+  // ----- Spielerpartei: aus dem Netz (P14) -----
+  {
+    rule: 'spieler.einzel.verlierer.abwerfen',
+    title: 'Solospieler, nicht bedienen können, leerer Stich: Verlierer abwerfen statt stechen',
+    lage: () => {
+      const hands = deal({
+        0: ['G9', 'GA', 'G10', 'E8', 'E9', 'S8', 'H7', 'SA'],
+        1: ['G8', 'GK', 'G7', 'E10', 'EK', 'S9', 'H8', 'SK'],
+        2: ['EO', 'SO', 'EU', 'GU', 'HA', 'HK', 'S7', 'E7'],
+      });
+      return at(play(declare(fixedHand(hands), 2, SOLO_HERZ), 'G9', 'G8'), 2);
+    },
+    expect: isCard('S7'),
+  },
+  {
+    rule: 'spieler.ruf.verlierer.abwerfen',
+    title: 'Sauspieler mit dem höchsten Trumpf: billigen Stich laufen lassen',
+    lage: () => {
+      const hands = deal({
+        0: ['S7', 'SA', 'S10', 'E8', 'E9', 'S8', 'H7', 'GA'],
+        1: ['EO', 'GO', 'HO', 'SU', 'H9', 'G7', 'GK', 'EK'],
+      });
+      return at(play(declare(fixedHand(hands), 1, { kind: 'sauspiel', suit: 'eichel' }), 'S7'), 1);
+    },
+    expect: isCard('G7'),
+  },
+  {
+    rule: 'spieler.einzel.klein.ohne.hohe',
+    title: 'Solo ohne Ober und Unter: mit dem kleinen Trumpf ziehen',
+    lage: () => {
+      const hands = deal({ 0: ['HA', 'H10', 'HK', 'H9', 'H8', 'H7', 'EA', 'GA'] });
+      return at(declare(fixedHand(hands), 0, SOLO_HERZ), 0);
+    },
+    expect: isCard('H7', 'H8'),
+  },
+  {
+    rule: 'spieler.letzter.trumpf.einzeln',
+    title: 'Wenz, ein höherer Unter draußen, nur noch ein eigener: Farbe statt Trumpf',
+    lage: () => {
+      // Geber Sitz 0, Sitz 1 spielt aus: Er zieht mit dem Herz-Unter, der Spieler sticht mit dem
+      // Gras-Unter. Danach ist nur noch der Eichel-Unter draußen.
+      const hands = deal({
+        0: ['GU', 'SU', 'EA', 'E10', 'GA', 'G10', 'SA', 'S10'],
+        1: ['HU', 'EU', 'E7', 'E8', 'G7', 'G8', 'S7', 'S8'],
+      });
+      const s = declare(fixedHand(hands, DEFAULT_RULES, 0), 0, { kind: 'wenz' });
+      return at(play(s, 'HU', 'E9', 'S9', 'GU'), 0);
+    },
+    expect: isCard('EA', 'E10', 'GA', 'G10', 'SA', 'S10'),
+  },
   // ----- Gegenspieler -----
+  {
+    rule: 'gegner.einzel.vorschmieren.leer',
+    title: 'Solospieler spielt leer an, man ist frei: vorschmieren (aus dem Netz, P14)',
+    lage: () => {
+      const hands = deal({
+        0: ['EO', 'GO', 'SO', 'EU', 'HU', 'HA', 'S7', 'S8'],
+        1: ['EA', 'E10', 'GA', 'G10', 'EK', 'E8', 'G9', 'G8'],
+      });
+      return at(play(declare(fixedHand(hands), 0, SOLO_HERZ), 'S7'), 1);
+    },
+    expect: isCard('EA', 'E10', 'GA', 'G10'),
+  },
+  {
+    rule: 'gegner.hoechsten.trumpf.halten',
+    title: 'Trumpf angespielt, billiger Stich: den Eichel-Ober aufheben (aus dem Netz, P14)',
+    lage: () => {
+      const hands = deal({
+        0: ['GO', 'HO', 'SO', 'EU', 'H9', 'HA', 'GA', 'E7'],
+        1: ['EO', 'H8', 'H7', 'SA', 'S10', 'G9', 'G8', 'E8'],
+      });
+      return at(play(declare(fixedHand(hands), 0, { kind: 'sauspiel', suit: 'eichel' }), 'H9'), 1);
+    },
+    expect: isCard('H7', 'H8'),
+  },
   {
     rule: 'gegner.rufsau.suchen',
     title: 'Gegenspieler kommt heraus: Rufsau suchen',

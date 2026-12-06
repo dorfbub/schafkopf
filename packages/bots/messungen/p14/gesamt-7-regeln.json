@@ -1,0 +1,17 @@
+{
+  "regeln": [],
+  "gesamt": {
+    "spiele": 100000,
+    "paare": 400000,
+    "cents": 1.895225,
+    "fehler": 0.04485795315310167,
+    "verschieden": 15058
+  },
+  "gesamt-kontra": {
+    "spiele": 100000,
+    "paare": 400000,
+    "cents": 1.9066,
+    "fehler": 0.04494386488685512,
+    "verschieden": 15192
+  }
+}

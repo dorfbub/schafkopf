@@ -1,0 +1,98 @@
+{
+  "regeln": [
+    {
+      "regel": "spieler.einzel.verlierer.abwerfen",
+      "regelsatz": "standard",
+      "spiele": 20000,
+      "vorkommen": 1764,
+      "abweichend": 1748,
+      "lagen": 1451,
+      "cents": 46.99517574086837,
+      "fehler": 4.128655268143454
+    },
+    {
+      "regel": "spieler.ruf.verlierer.abwerfen",
+      "regelsatz": "standard",
+      "spiele": 20000,
+      "vorkommen": 932,
+      "abweichend": 921,
+      "lagen": 910,
+      "cents": 4.142857142857143,
+      "fehler": 0.5531303655428743
+    },
+    {
+      "regel": "spieler.einzel.klein.ohne.hohe",
+      "regelsatz": "standard",
+      "spiele": 20000,
+      "vorkommen": 1112,
+      "abweichend": 1112,
+      "lagen": 1017,
+      "cents": 27.61061946902655,
+      "fehler": 3.1295719357137153
+    },
+    {
+      "regel": "spieler.letzter.trumpf.einzeln",
+      "regelsatz": "standard",
+      "spiele": 20000,
+      "vorkommen": 1537,
+      "abweichend": 1081,
+      "lagen": 1079,
+      "cents": 31.093605189990733,
+      "fehler": 3.2706486203722207
+    },
+    {
+      "regel": "gegner.einzel.vorschmieren.leer",
+      "regelsatz": "standard",
+      "spiele": 20000,
+      "vorkommen": 503,
+      "abweichend": 503,
+      "lagen": 486,
+      "cents": 4.465020576131687,
+      "fehler": 1.5023504915598211
+    },
+    {
+      "regel": "gegner.hoechsten.trumpf.halten",
+      "regelsatz": "standard",
+      "spiele": 20000,
+      "vorkommen": 3956,
+      "abweichend": 3682,
+      "lagen": 1504,
+      "cents": 1.023936170212766,
+      "fehler": 0.3579424605349877
+    },
+    {
+      "regel": "karte.partner.absichern.ohne.top",
+      "regelsatz": "standard",
+      "spiele": 20000,
+      "vorkommen": 2540,
+      "abweichend": 2318,
+      "lagen": 1504,
+      "cents": 1.6888297872340425,
+      "fehler": 0.8943037251617104
+    },
+    {
+      "regel": "kontra.einzel.vier.truempfe",
+      "regelsatz": "kontra",
+      "spiele": 20000,
+      "vorkommen": 23,
+      "abweichend": 23,
+      "lagen": 23,
+      "cents": 28.695652173913043,
+      "fehler": 8.853313794769218
+    }
+  ],
+  "gesamt": {
+    "spiele": 100000,
+    "paare": 400000,
+    "cents": 1.94015,
+    "fehler": 0.04584716239701939,
+    "verschieden": 18549
+  },
+  "gesamt-kontra": {
+    "spiele": 100000,
+    "paare": 400000,
+    "cents": 1.951475,
+    "fehler": 0.045933079179746816,
+    "verschieden": 18683
+  }
+}
