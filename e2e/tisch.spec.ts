@@ -133,7 +133,7 @@ test('Kontra: der Gastgeber schaltet es ein, ein Gegenspieler sagt es, beide seh
   const kontraRow = table.guest.locator('dt', { hasText: 'Kontra und Re' }).locator('+ dd');
   await expect(kontraRow).toHaveText('nein');
   await table.host.getByRole('checkbox', { name: 'Kontra und Re' }).check();
-  await expect(kontraRow).toHaveText('ja');
+  await expect(kontraRow).toHaveText('ja · bis zur ersten Karte · mit Re');
   await startGame(table);
 
   const doubler = await playUntilKontra(table);
