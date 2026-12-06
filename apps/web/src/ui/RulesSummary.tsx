@@ -1,4 +1,10 @@
-import { LAUFENDE_KINDS, type RuleSet, availableKinds, davonlaufenAb } from '@schafkopf/core';
+import {
+  LAUFENDE_KINDS,
+  type RuleSet,
+  availableKinds,
+  davonlaufenAb,
+  presetOf,
+} from '@schafkopf/core';
 import { KIND_NAME, RULES_TEXT as T } from '../i18n/de';
 import { cardTheme } from './cardTheme';
 import { CardSetPreview } from './CardSetPreview';
@@ -8,25 +14,38 @@ export function RulesSummary({ rules }: { rules: RuleSet }) {
   const yesNo = (b: boolean) => (b ? T.yes : T.no);
   const kinds = availableKinds(rules);
   const theme = cardTheme(rules.cardSet);
+  const preset = presetOf(rules);
+  const turnier = T.turnierParts({
+    laufende: rules.laufendeZaehlen,
+    toutFaktor: rules.toutFaktor,
+    mindeststufen: rules.mindeststufen,
+    gleicherGeber: rules.gleicherGeber && rules.allPassed === 'zusammenwerfen',
+  });
   return (
     <dl className="regeln">
+      <dt>{T.preset}</dt>
+      <dd>{preset ? T.presetName[preset] : T.presetOwn}</dd>
       <dt>{T.setup}</dt>
       <dd>{T.setupName(rules.players, rules.deck)}</dd>
       <dt>{T.contracts}</dt>
       <dd>{kinds.map((k) => KIND_NAME[k]).join(', ')}</dd>
       <dt>{T.tout}</dt>
       <dd>{yesNo(rules.allowTout)}</dd>
-      <dt>{T.tariff}</dt>
+      <dt>{rules.einheit === 'punkte' ? T.tariffPoints : T.tariff}</dt>
       <dd>
         {T.tariffSauspiel} {rules.tariff.sauspiel} · {T.tariffSolo} {rules.tariff.solo} ·{' '}
         {T.tariffExtra} {rules.tariff.extra}
       </dd>
-      <dt>{T.laufende}</dt>
-      <dd>
-        {LAUFENDE_KINDS.filter((k) => kinds.includes(k))
-          .map((k) => `${KIND_NAME[k]} ${rules.laufende[k]}`)
-          .join(' · ')}
-      </dd>
+      {rules.laufendeZaehlen && (
+        <>
+          <dt>{T.laufende}</dt>
+          <dd>
+            {LAUFENDE_KINDS.filter((k) => kinds.includes(k))
+              .map((k) => `${KIND_NAME[k]} ${rules.laufende[k]}`)
+              .join(' · ')}
+          </dd>
+        </>
+      )}
       <dt>{T.allPassed}</dt>
       <dd>
         {T.allPassedName[rules.allPassed]}
@@ -45,7 +64,16 @@ export function RulesSummary({ rules }: { rules: RuleSet }) {
         </>
       )}
       <dt>{T.kontra}</dt>
-      <dd>{yesNo(rules.kontra)}</dd>
+      <dd>
+        {yesNo(rules.kontra)}
+        {rules.kontra && ` · ${T.kontraParts(rules.kontraRegeln).join(' · ')}`}
+      </dd>
+      {turnier.length > 0 && (
+        <>
+          <dt>{T.turnier}</dt>
+          <dd>{turnier.join(' · ')}</dd>
+        </>
+      )}
       <dt>{T.botStrength}</dt>
       <dd>{T.botStrengthName[rules.botStrength]}</dd>
       <dt>{T.cardSet}</dt>

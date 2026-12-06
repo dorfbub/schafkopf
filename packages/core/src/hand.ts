@@ -250,6 +250,38 @@ function playable(state: HandState, seat: Seat, minValue: number): Contract[] {
   });
 }
 
+/** Mindeststufen beim Melden (Turnier A10): 1. Melder frei, 2. Farbwenz, 3. Wenz, ab 4. Solo. */
+const MELDE_STUFEN: readonly (BidLevel | null)[] = [
+  null,
+  { kind: 'farbwenz' },
+  { kind: 'wenz' },
+  { kind: 'solo' },
+];
+
+/**
+ * Mindest-Spielart für das nächste „Ich würde“ (Turnier A10, `rules.mindeststufen`): hängt an der
+ * Zahl der bisherigen Melder, nicht am Sitz. `null` = frei (erster Melder oder Regel aus). Rein aus
+ * öffentlichen Daten – Bots und Max rechnen damit auf der Sicht.
+ */
+export function meldeMinimum(
+  rules: Pick<RuleSet, 'mindeststufen'>,
+  bids: readonly Bid[],
+): BidLevel | null {
+  if (!rules.mindeststufen) return null;
+  const melders = bids.filter((b) => b.call.type === 'interest').length;
+  return MELDE_STUFEN[Math.min(melders, MELDE_STUFEN.length - 1)]!;
+}
+
+/**
+ * Kleinster Rang, den ein Forderer im Zweikampf nennen muss (exklusiv): über der zuletzt genannten
+ * Spielart; mit Mindeststufen (A10) wird kein Sauspiel genannt, die erste Nennung ist also
+ * mindestens ein Farbwenz.
+ */
+export function duelFloor(rules: Pick<RuleSet, 'mindeststufen'>, level: BidLevel | null): number {
+  const current = level ? bidValue(level) : 0;
+  return rules.mindeststufen ? Math.max(current, bidValue({ kind: 'sauspiel' })) : current;
+}
+
 /** Rufe, die `seat` jetzt machen darf (leer, wenn nicht an der Reihe). Passive Rufe zuerst. */
 export function legalCalls(state: HandState, seat: Seat): BidCall[] {
   if (state.phase !== 'bidding' || state.turn !== seat) return [];
@@ -257,7 +289,8 @@ export function legalCalls(state: HandState, seat: Seat): BidCall[] {
   const current = level ? bidValue(level) : 0;
   if (stage === 'interest') {
     const calls: BidCall[] = [{ type: 'pass' }];
-    if (playable(state, seat, 0).length > 0) calls.push({ type: 'interest' });
+    const min = meldeMinimum(state.rules, state.bids);
+    if (playable(state, seat, min ? bidValue(min) : 0).length > 0) calls.push({ type: 'interest' });
     return calls;
   }
   if (stage === 'duel') {
@@ -266,8 +299,9 @@ export function legalCalls(state: HandState, seat: Seat): BidCall[] {
       if (playable(state, seat, current).length > 0) calls.push({ type: 'hold' });
       return calls;
     }
+    const floor = duelFloor(state.rules, level);
     for (const l of allLevels(state.rules)) {
-      if (bidValue(l) > current && playable(state, seat, bidValue(l)).length > 0) {
+      if (bidValue(l) > floor && playable(state, seat, bidValue(l)).length > 0) {
         calls.push({ type: 'name', level: l });
       }
     }
@@ -357,17 +391,32 @@ export function legalCards(state: HandState, seat: Seat): Card[] {
 }
 
 /**
- * Darf `seat` jetzt Kontra bzw. Re sagen? An keinen Zug gebunden, aber nur, solange die erste
- * Karte nicht liegt (REGELN.md, „Kontra und Re“, Annahmen 18, 20–22): Kontra jeder Gegenspieler,
- * Re nach einem Kontra jeder aus der Spielerpartei. Ohne Spielerpartei (Ramsch) kein Kontra.
+ * Darf `seat` jetzt Kontra bzw. Re sagen? An keinen Zug gebunden (REGELN.md, „Kontra und Re“,
+ * Annahmen 18, 20–22): Kontra jeder Gegenspieler, Re nach einem Kontra jeder aus der
+ * Spielerpartei. Ohne Spielerpartei (Ramsch) kein Kontra. Die Tischregeln in `kontraRegeln`
+ * (Turnier A6–A8, Annahmen 82, 83) legen fest, bis zu welcher Karte, ob es Re gibt und ob der
+ * Spritzende einen Trumpf braucht.
  */
 export function canDouble(state: HandState, seat: Seat): boolean {
   if (!state.rules.kontra || state.phase !== 'playing' || state.declarer === null) return false;
-  if (state.tricks.length > 0 || state.currentTrick.cards.length > 0) return false;
+  const { bis, re: reErlaubt, nurMitTrumpf } = state.rules.kontraRegeln;
+  const played = state.tricks.length > 0 ? Infinity : state.currentTrick.cards.length;
+  if (played >= (bis === 'zweiteKarte' ? 2 : 1)) return false;
   const inParty = seat === state.declarer || seat === state.partner;
   const { kontra, re } = state.doubling;
-  if (kontra === null) return !inParty;
-  return re === null && inParty;
+  if (kontra === null) return !inParty && (!nurMitTrumpf || hasTrumpNow(state, seat));
+  return reErlaubt && re === null && inParty;
+}
+
+/**
+ * Hat `seat` in diesem Moment einen Trumpf – auf der Hand oder als gerade gespielte erste Karte
+ * (Annahme 83)? Nur im ersten Stich gefragt.
+ */
+function hasTrumpNow(state: HandState, seat: Seat): boolean {
+  const order = orderFor(state.contract!, 0);
+  if (state.hands[seat]!.some((c) => order.trumps.includes(c))) return true;
+  const { leader, cards } = state.currentTrick;
+  return leader === seat && cards.length === 1 && order.trumps.includes(cards[0]!);
 }
 
 /** Nächster Zweikampf oder, wenn keiner mehr fordert, Stufe 3. Ändert `next`. */

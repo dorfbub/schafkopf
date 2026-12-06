@@ -245,31 +245,106 @@ Farbwenz < Wenz < Solo. Jede Tout-Ansage schlägt jede Ansage ohne Tout.
 
 Weitere Hausregeln gibt es nicht (Lukas, 12.11.2026).
 
+## Turnier (SCB 2025)
+
+Wählbarer Regelsatz nach dem offiziellen Regelwerk (Lukas, 06.12.2026; Paket K8): maßgeblich die
+**Turnierordnung des Schafkopf-Club Bayern e. V., Stand Oktober 2025**, bei Lücken die
+**Schafkopfregeln der Schafkopfschule, April 2024**. Aufbereitet im Forschungsprojekt
+(`Schafkopf_Paper/notizen/regelwerk.md`); die Abweichungen A1–A13 stammen aus dessen Abschnitt 4.2.
+Der bisherige Standard bleibt Standard. Der Gastgeber wählt in der Lobby den Regelsatz; danach
+lässt sich jede Einzelregel wie gewohnt umstellen (dann heißt der Satz „eigene Regeln“). Die
+Voreinstellung `TURNIER_RULES` setzt nur Tischregeln zusammen, die es auch einzeln gibt.
+
+Alles, was unten nicht steht, ist wie im Standard: Karten, Trumpf- und Farbreihen, Bedienpflicht,
+Rufsau und Davonlaufen ab vier Karten, gewonnen mit 61, Schneider- und Schwarz-Grenzen, Tout nur
+mit allen Stichen, Rangfolge Sauspiel (Rufspiel) < Farbwenz < Wenz < Solo, Tout darüber.
+
+| #   | Thema               | Turnier (SCB 2025)                                                    | Tischregel                             |
+| --- | ------------------- | --------------------------------------------------------------------- | -------------------------------------- |
+| A1  | Spielarten          | nur Sauspiel, Farbwenz, Wenz, Solo und Tout; kein Geier, kein Bettel  | `contracts`                            |
+| A2  | Wertung             | Spielpunkte: Tarif 1 / 2 / 1, **ohne Laufende**, Anzeige in Punkten   | `tariff`, `laufendeZaehlen`, `einheit` |
+| A3  | Tout                | dreifacher Grundwert (Einzelspiel: 6 je Gegner)                       | `toutFaktor`                           |
+| A4  | Sie                 | kein eigenes Spiel; das Sie-Blatt spielt Solo-Tout                    | `sie`                                  |
+| A5  | Kontra („Spritze“)  | erlaubt                                                               | `kontra`                               |
+| A6  | Kontra bis          | bis vor der **zweiten** Karte                                         | `kontraRegeln.bis`                     |
+| A7  | Re                  | gibt es nicht                                                         | `kontraRegeln.re`                      |
+| A8  | Spritze nur mit Tr. | nur wer in diesem Moment einen Trumpf hat                             | `kontraRegeln.nurMitTrumpf`            |
+| A9  | Unberecht. Spritze  | Spritzender trägt die Verdopplung allein                              | `kontraRegeln.unberechtigt`            |
+| A10 | Mindeststufen       | 2. „Ich würde“ ≥ Farbwenz, 3. ≥ Wenz, 4. ≥ Solo; kein Sauspiel nennen | `mindeststufen`                        |
+| A11 | Steigern            | stufenweise – gleichwertig mit dem Nennen einer höheren Spielart      | (keine, Annahme 80)                    |
+| A12 | Alle „weiter“       | zusammenwerfen, **derselbe Geber** gibt neu                           | `allPassed`, `gleicherGeber`           |
+| A13 | Davonlaufen, Tarif  | fest; im Regelsatz wie oben                                           | `davonlaufen`, `tariff`                |
+
+**Wertung in Spielpunkten (A2, A3).** Sauspiel einfach / Schneider / Schwarz: je 1 / 2 / 3;
+Einzelspiel: je Gegner 2 / 3 / 4, der Spieler das Dreifache; Tout: je Gegner 6 (Spieler 18), ohne
+Schneider und Schwarz. Keine Laufenden. Die Formeln sind die des Standards (Grundtarif + Aufschlag
+je Schneider und Schwarz; Tout = Grundtarif × `toutFaktor`), nur mit Tarif 1 / 2 / 1, ohne
+Laufende und mit Faktor 3 statt 2. Mit `einheit: 'punkte'` zeigt die App Punkte statt Euro.
+Tischpunkte und Reuegeld der Turnierordnung gehören zur Wertung einer Serie bzw. zur Turnierkasse
+und sind nicht umgesetzt.
+
+**Kontra als Spritze (A5–A9).** Ein Gegenspieler darf Kontra („Spritze“) geben, solange die zweite
+Karte des Spiels noch nicht liegt – vor der ersten Karte oder direkt nach ihr. Er muss in diesem
+Moment mindestens einen Trumpf auf der Hand haben oder ihn gerade als erste Karte gespielt haben.
+Höchstens eine Spritze je Spiel, kein Re. Der Spielwert verdoppelt sich; die Spielerpartei gewinnt
+weiter mit 61, die Schneidergrenzen bleiben. Auch beim Tout möglich.
+
+**Unberechtigte Spritze (A9).** Wird die Gegenpartei trotz Spritze nicht schneiderfrei (höchstens
+29 Augen) **und** macht sie höchstens einen Stich, war die Spritze unberechtigt (gilt nicht beim
+Tout). Dann bekommt die Spielerpartei den verdoppelten Wert, jeder nicht spritzende Gegenspieler
+zahlt nur den einfachen Wert und der Spritzende den Rest. Beispiele in Spielpunkten:
+
+| Fall                         | Gewinner (je) | übrige Verlierer (je) | Spritzender |
+| ---------------------------- | ------------- | --------------------- | ----------- |
+| Sauspiel Schneider           | +4            | −2                    | −6          |
+| Sauspiel Schwarz             | +6            | −3                    | −9          |
+| Solo/Wenz/Farbwenz Schneider | +18           | −3                    | −12         |
+| Solo/Wenz/Farbwenz Schwarz   | +24           | −4                    | −16         |
+
+**Mindeststufen beim Melden (A10).** Reihum ab links vom Geber sagt jeder einmal „Ich würde“ oder
+„weiter“. Wer als Erster „Ich würde“ sagt, braucht irgendein Spiel (mindestens ein Sauspiel); wer
+danach als Zweiter „Ich würde“ sagt, mindestens einen Farbwenz, ein Dritter mindestens einen Wenz,
+ein Vierter mindestens ein Solo. Wer hinter einem Melder sitzt und nur ein Sauspiel hätte, muss
+„weiter“ sagen. Im Zweikampf wird kein Sauspiel genannt; die erste genannte Spielart ist
+mindestens ein Farbwenz.
+
+**Gleicher Geber (A12).** Sagen alle „weiter“, wird zusammengeworfen und **derselbe Geber** gibt
+neu; das zusammengeworfene Spiel zählt im Verlauf mit.
+
 ## Einstellbare Tischregeln
 
 Der Gastgeber stellt in der Lobby ein, womit der Tisch spielt (`RuleSet`); nach Spielbeginn ist
 nichts mehr änderbar. Alle Mitspieler sehen die Regeln (Lobby und Info-Knopf am Tisch). Die
 Voreinstellung `DEFAULT_RULES` entspricht genau den Werten dieses Dokuments.
 
-| Option (`RuleSet`)    | Bedeutung                                            | Standard         | Gültig                                      |
-| --------------------- | ---------------------------------------------------- | ---------------- | ------------------------------------------- |
-| `contracts`           | erlaubte Spielarten; Sauspiel ist immer an           | die sechs klass. | Sauspiel enthalten                          |
-| `allowTout`           | Tout-Ansagen erlaubt                                 | an               | an/aus                                      |
-| `tariff.sauspiel`     | Grundtarif Sauspiel (Cent)                           | 10               | ganzzahlig ≥ 0                              |
-| `tariff.solo`         | Grundtarif Einzelspiele (Cent)                       | 50               | ganzzahlig ≥ 0                              |
-| `tariff.extra`        | Aufschlag je Schneider, Schwarz, Laufendem (Cent)    | 10               | ganzzahlig ≥ 0                              |
-| `laufende.<Spielart>` | Schwelle für Laufende je Spielart (ohne Bettel)      | 3/3/2/2/3/3      | ganzzahlig 1–8                              |
-| `sie`                 | „Sie“ (alle Ober und Unter) wird erkannt und bezahlt | an               | an/aus                                      |
-| `davonlaufen`         | Davonlaufen mit vier Karten der Ruffarbe erlaubt     | an               | an/aus                                      |
-| `allPassed`           | Was bei alle „weiter“ passiert                       | `zusammenwerfen` | `zusammenwerfen`, `ramsch`, `stock`, `muss` |
-| `tariff.ramsch`       | Ramsch-Tarif (Cent), zahlt der Verlierer an jeden    | 10               | ganzzahlig ≥ 0                              |
-| `tariff.stock`        | Stock-Einsatz (Cent), zahlt jeder in den Pott        | 10               | ganzzahlig ≥ 0                              |
-| `ramsch.durchmarsch`  | Durchmarsch ab 91 Augen gewinnt                      | an               | an/aus                                      |
-| `ramsch.jungfrau`     | Jeder Spieler ohne Stich verdoppelt                  | an               | an/aus                                      |
-| `kontra`              | Kontra und Re erlaubt                                | aus              | an/aus                                      |
-| `players`             | Zahl der Spieler                                     | 4                | 3 oder 4                                    |
-| `deck`                | Lange oder kurze Karte                               | `lang`           | `lang` (nur zu viert), `kurz`               |
-| `botStrength`         | Spielstärke aller Bots (keine Spielregel, B2)        | `normal`         | `anfaenger`, `normal`, `stark`              |
+| Option (`RuleSet`)          | Bedeutung                                             | Standard         | Gültig                                      |
+| --------------------------- | ----------------------------------------------------- | ---------------- | ------------------------------------------- |
+| `contracts`                 | erlaubte Spielarten; Sauspiel ist immer an            | die sechs klass. | Sauspiel enthalten                          |
+| `allowTout`                 | Tout-Ansagen erlaubt                                  | an               | an/aus                                      |
+| `tariff.sauspiel`           | Grundtarif Sauspiel (Cent)                            | 10               | ganzzahlig ≥ 0                              |
+| `tariff.solo`               | Grundtarif Einzelspiele (Cent)                        | 50               | ganzzahlig ≥ 0                              |
+| `tariff.extra`              | Aufschlag je Schneider, Schwarz, Laufendem (Cent)     | 10               | ganzzahlig ≥ 0                              |
+| `laufende.<Spielart>`       | Schwelle für Laufende je Spielart (ohne Bettel)       | 3/3/2/2/3/3      | ganzzahlig 1–8                              |
+| `sie`                       | „Sie“ (alle Ober und Unter) wird erkannt und bezahlt  | an               | an/aus                                      |
+| `davonlaufen`               | Davonlaufen mit vier Karten der Ruffarbe erlaubt      | an               | an/aus                                      |
+| `allPassed`                 | Was bei alle „weiter“ passiert                        | `zusammenwerfen` | `zusammenwerfen`, `ramsch`, `stock`, `muss` |
+| `tariff.ramsch`             | Ramsch-Tarif (Cent), zahlt der Verlierer an jeden     | 10               | ganzzahlig ≥ 0                              |
+| `tariff.stock`              | Stock-Einsatz (Cent), zahlt jeder in den Pott         | 10               | ganzzahlig ≥ 0                              |
+| `ramsch.durchmarsch`        | Durchmarsch ab 91 Augen gewinnt                       | an               | an/aus                                      |
+| `ramsch.jungfrau`           | Jeder Spieler ohne Stich verdoppelt                   | an               | an/aus                                      |
+| `kontra`                    | Kontra und Re erlaubt                                 | aus              | an/aus                                      |
+| `kontraRegeln.bis`          | Kontra bis vor der ersten oder zweiten Karte          | `ersteKarte`     | `ersteKarte`, `zweiteKarte`                 |
+| `kontraRegeln.re`           | Re auf Kontra erlaubt                                 | an               | an/aus                                      |
+| `kontraRegeln.nurMitTrumpf` | Kontra nur mit Trumpf (Turnier A8)                    | aus              | an/aus                                      |
+| `kontraRegeln.unberechtigt` | Unberechtigte Spritze (Turnier A9)                    | aus              | an/aus                                      |
+| `laufendeZaehlen`           | Laufende werden bezahlt                               | an               | an/aus                                      |
+| `toutFaktor`                | Tout = Grundtarif (+ Laufende) × Faktor               | 2                | 2 oder 3                                    |
+| `einheit`                   | Anzeige der Beträge                                   | `cent`           | `cent`, `punkte`                            |
+| `mindeststufen`             | Mindeststufen beim Melden (Turnier A10)               | aus              | an/aus                                      |
+| `gleicherGeber`             | Nach Zusammenwerfen gibt derselbe Geber (Turnier A12) | aus              | an/aus                                      |
+| `players`                   | Zahl der Spieler                                      | 4                | 3 oder 4                                    |
+| `deck`                      | Lange oder kurze Karte                                | `lang`           | `lang` (nur zu viert), `kurz`               |
+| `botStrength`               | Spielstärke aller Bots (keine Spielregel, B2)         | `normal`         | `anfaenger`, `normal`, `stark`              |
 
 Reihenfolge der Schwellen: Sauspiel, Farb-Solo (`solo`), Wenz, Geier, Farbwenz, Hochzeit →
 3, 3, 2, 2, 3, 3; dazu `eisenbahner` 2 und `arabischeHochzeit` 3. Die klassischen sechs Spielarten sind Sauspiel, Bettel, Geier, Farbwenz, Wenz
@@ -282,6 +357,8 @@ Zu dritt gelten zusätzlich: kurze Karte, kein Muss, und mindestens eine Einzels
 eingeschaltet sein; die Partnerspiele (Sauspiel, Hochzeit, arabische Hochzeit) bleiben in
 `contracts` gespeichert, sind aber nicht ansagbar. Die Spielerzahl lässt sich nur ändern, solange
 nicht mehr Menschen am Tisch sitzen als Plätze bleiben.
+Die Unteroptionen in `kontraRegeln` gelten nur bei `kontra: an`; `gleicherGeber` nur bei
+`allPassed: 'zusammenwerfen'`.
 Werte, die nicht passen, lehnt der Host ab; alles andere bleibt unverändert.
 
 Alle Hausregeln (Eisenbahner, Hawaii-Habicht, Arabische Hochzeit) sind Optionen in `contracts`;
@@ -509,3 +586,37 @@ sie nicht, nur wie die Bots ansagen. **Von Lukas am 13.11.2026 bestätigt.**
     (gemessen lohnt sich das in 95 % der Fälle), nicht mehr nur mit zwei Sauen. Annehmen und
     Zurückgeben bleiben wie in Annahme 72. Verfahren und Zahlen: `docs/STRATEGIEN.md`,
     „Ansage-Tabellen“.
+
+### Annahmen zum Regelsatz „Turnier (SCB 2025)“ (K8)
+
+Bei der Umsetzung festgelegt. Wo die Regelnotiz des Forschungsprojekts eine Auslegung festhält
+(von Lukas am 14.11.2026 abgenommen), folgt die App ihr. **Von Lukas noch zu bestätigen.**
+
+80. **Stufenweises Steigern (A11):** Die Turnierordnung steigert stufenweise (Farbwenz → Wenz →
+    Solo → Wenz-/Farbwenz-Tout → Solo-Tout). Die App lässt den Forderer wie bisher jede höhere
+    Spielart nennen; das ergibt dasselbe Spiel, weil der Haltende jede Stufe halten oder abgeben
+    kann (Regelnotiz 2.4, „Modellierung“; Schafkopfschule 4.2.1–4.2.2). Wenz-Tout und
+    Farbwenz-Tout bleiben zwei Stufen (Wenz-Tout höher, Schafkopfschule 2.7). Eine eigene
+    Tischregel gibt es dafür nicht.
+81. **Mindeststufe im Zweikampf:** Die Mindeststufe gilt beim „Ich würde“. Im Zweikampf gilt wie
+    immer „höher als zuletzt genannt“, und genannt wird mindestens ein Farbwenz. Gibt der zweite
+    Melder auf, ohne etwas zu nennen, darf der dritte also auch einen Farbwenz nennen (so auch der
+    Rust-Kern des Forschungsprojekts: die erreichte Stufe bleibt stehen).
+82. **Zeitpunkt der Spritze:** Wie Kontra außerhalb der Reihe (Annahme 22), nur bis die zweite
+    Karte liegt. Die Regelnotiz fragt die Berechtigten in zwei Fenstern reihum; das Ergebnis ist
+    dasselbe: Es zählt die erste Spritze.
+83. **Trumpf auf der Hand (A8):** Maßgeblich ist der Augenblick der Spritze: mindestens ein Trumpf
+    auf der Hand, oder der Spritzende hat gerade die erste Karte gespielt und sie war Trumpf
+    (Regelnotiz 2.6, Festlegung vom 14.11.2026).
+84. **Unberechtigte Spritze mit anderen Regeln:** Gibt es ein Re (nur außerhalb des Turnier-Satzes
+    möglich), gilt die Sonderwertung nicht. Weitere Faktoren (Bock) wirken wie gewohnt auf alle
+    Beträge.
+85. **Gleicher Geber (A12):** Nur beim Zusammenwerfen; das zusammengeworfene Spiel bekommt eine
+    eigene Nummer im Verlauf, der Geber bleibt. Mit Ramsch, Stock oder Muss wandert der Geber wie
+    gewohnt.
+86. **Punkte statt Euro:** Mit `einheit: 'punkte'` zeigt die App alle Beträge (Stand, Ergebnis,
+    Abrechnung des Abends, Hinweise von Max) als ganze Punkte. Die Ausgleichszahlungen am Ende
+    des Abends werden ebenfalls in Punkten vorgeschlagen.
+87. **Bots mit Mindeststufen:** Bots sagen „Ich würde“ nur, wenn ein Spiel ab der Mindeststufe
+    sich für sie lohnt; Spritze geben sie nur, wenn der Kern sie zulässt (mit Trumpf), auch nach
+    der ersten Karte, wenn sie dann am Zug sind (Annahme 71).

@@ -7,6 +7,7 @@ import {
   SUITS,
   availableKinds,
   bidValue,
+  meldeMinimum,
   card,
   orderFor,
   pointsOf,
@@ -149,6 +150,12 @@ function pointsGame(l: Lage): boolean {
 const deckSize = (l: Lage) => l.view.handSizes.reduce((a, b) => a + b, 0) + l.played.size;
 
 /** Rufe, mit denen man auf eines der gewünschten Spiele hinarbeitet – je nach Stufe der Ansage. */
+/** Reicht dieses Spiel für das nächste „Ich würde“ (Mindeststufen, Turnier A10)? */
+function meldetMit(l: Lage, contract: Contract): boolean {
+  const min = meldeMinimum(l.rules, l.view.bids);
+  return !min || bidValue(contract) >= bidValue(min);
+}
+
 function wantCalls(l: Lage, wanted: readonly Contract[]): TutorOption[] {
   if (wanted.length === 0) return [];
   const calls = l.view.legalCalls;
@@ -157,7 +164,8 @@ function wantCalls(l: Lage, wanted: readonly Contract[]): TutorOption[] {
   const out = calls.filter((c) => {
     switch (c.type) {
       case 'interest':
-        return true;
+        // Mit Mindeststufe (Turnier A10) zählt nur ein Spiel ab der Stufe dieses Melders.
+        return wanted.some((w) => meldetMit(l, w));
       case 'hold':
         return wanted.some((w) => bidValue(w) >= current);
       case 'name':
@@ -303,7 +311,9 @@ export const RULES: readonly RuleDef[] = [
       // Zu schwach heißt: Kein Spiel bringt laut Ansage-Tabelle mehr als die Schwelle (T5: früher
       // die alte Marge der Heuristik, die mit der Tabelle nicht mehr übereinstimmte).
       const min = ANSAGE_SCHWELLE * l.rules.tariff.sauspiel;
-      if (valued(l).some((r) => r.value > min)) return null;
+      const interest = l.view.auction.stage === 'interest';
+      const reicht = (c: Contract) => !interest || meldetMit(l, c);
+      if (valued(l).some((r) => r.value > min && reicht(r.contract))) return null;
       return hit(passCalls(l), { trumpf: sauspielShape(l.hand).t });
     },
   },

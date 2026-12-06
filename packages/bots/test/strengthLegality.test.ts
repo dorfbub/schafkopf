@@ -7,6 +7,7 @@ import {
   type RuleSet,
   BOT_STRENGTHS,
   DEFAULT_RULES,
+  TURNIER_RULES,
   createRng,
   pick,
 } from '@schafkopf/core';
@@ -56,6 +57,7 @@ const VARIANTS: [string, RuleSet][] = [
   ['Hausregeln und Kontra', { ...DEFAULT_RULES, contracts: ALL_KINDS, kontra: true }],
   ['ohne Davonlaufen, ohne Tout', { ...DEFAULT_RULES, davonlaufen: false, allowTout: false }],
   ['kurzes Blatt', { ...DEFAULT_RULES, deck: 'kurz', contracts: ALL_KINDS }],
+  ['Turnier (SCB 2025)', TURNIER_RULES],
 ];
 
 /** „Stark“ hier mit kleinem Budget: Regeltreue hängt nicht vom Aufwand ab, die Laufzeit schon. */

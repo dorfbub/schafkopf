@@ -62,11 +62,20 @@ export function createTable(rules: RuleSet = DEFAULT_RULES): TableState {
   };
 }
 
-/** Startet das erste bzw. nächste Spiel. Der Geber wandert reihum weiter. */
+/**
+ * Startet das erste bzw. nächste Spiel. Der Geber wandert reihum weiter – außer nach dem
+ * Zusammenwerfen mit `gleicherGeber` (Turnier A12, Annahme 85): dann gibt derselbe neu.
+ */
 export function startHand(table: TableState, seed: SeedInput): TableResult {
   if (table.seats.some((s) => s === null)) return { ok: false, error: 'seats_open' };
   if (table.hand && table.hand.phase !== 'finished') return { ok: false, error: 'hand_running' };
-  const dealer = table.hand ? (table.dealer + 1) % table.rules.players : table.dealer;
+  const sameDealer =
+    table.rules.gleicherGeber &&
+    table.hand?.result?.kind === 'passed' &&
+    table.hand.contract === null &&
+    table.hand.rules.allPassed === 'zusammenwerfen';
+  const dealer =
+    table.hand && !sameDealer ? (table.dealer + 1) % table.rules.players : table.dealer;
   const carry = carryFor(table);
   const handNo = table.handNo + 1;
   return {

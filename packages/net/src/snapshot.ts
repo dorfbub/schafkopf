@@ -48,7 +48,11 @@ import {
 /** 16: Spielstärken (B2): `RuleSet.botStrength`. */
 /** 17: Neue Mitspieler bestätigen (N6): `requireApproval`, `known`. */
 /** 18: Mehrere Kartensets (U9): `RuleSet.cardSet`. */
-export const HOST_SNAPSHOT_VERSION = 18;
+/**
+ * 19: Regelsatz „Turnier (SCB 2025)“ (K8): `RuleSet.kontraRegeln`, `laufendeZaehlen`, `toutFaktor`,
+ * `einheit`, `mindeststufen`, `gleicherGeber`; `HandResult.unberechtigteSpritze`.
+ */
+export const HOST_SNAPSHOT_VERSION = 19;
 
 export interface HostSnapshot {
   v: number;

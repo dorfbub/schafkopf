@@ -9,6 +9,7 @@ import {
   BID_ORDER,
   MODES,
   SUITS,
+  meldeMinimum,
   rankOf,
   sameContract,
   suitOf,
@@ -206,7 +207,10 @@ export function BidDialog({ view, hand, seats, onBid }: Props) {
   const status = TABLE_TEXT.bidStatus(said, open);
   const statusLine = status && <span className="ansage__status">{status}</span>;
 
-  if (stage === 'interest') return <InterestStep hand={hand} status={statusLine} onBid={onBid} />;
+  if (stage === 'interest') {
+    const min = meldeMinimum(view.rules, hand.bids);
+    return <InterestStep hand={hand} status={statusLine} min={min} onBid={onBid} />;
+  }
   if (stage === 'duel' && view.you === holder) {
     return (
       <HoldStep
@@ -239,8 +243,8 @@ interface StepProps {
   onBid: (call: BidCall) => void;
 }
 
-/** Stufe 1: „Ich würde“ oder „weiter“. */
-function InterestStep({ hand, status, onBid }: StepProps) {
+/** Stufe 1: „Ich würde“ oder „weiter“; mit Mindeststufe (Turnier A10) steht sie dabei. */
+function InterestStep({ hand, status, min, onBid }: StepProps & { min: BidLevel | null }) {
   const canPlay = hand.legalCalls.some((c) => c.type === 'interest');
   const tip = useBidTip();
   return (
@@ -268,7 +272,9 @@ function InterestStep({ hand, status, onBid }: StepProps) {
       }
     >
       <FocusAnchor />
-      <p className="ansage__text">{TABLE_TEXT.interestBody}</p>
+      <p className="ansage__text">
+        {min ? TABLE_TEXT.interestMin(levelLabel(min)) : TABLE_TEXT.interestBody}
+      </p>
     </Dialog>
   );
 }

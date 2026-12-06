@@ -4,13 +4,17 @@ import {
   BOT_STRENGTHS,
   CLASSIC_CONTRACTS,
   LAUFENDE_KINDS,
+  RULE_PRESETS,
   TABLE_SETUPS,
   type ContractKind,
   type LaufendeKind,
+  type RulePreset,
   type RuleOptions,
   type TableView,
+  applyPreset,
   availableKinds,
   davonlaufenAb,
+  presetOf,
 } from '@schafkopf/core';
 import type { HostSession } from '@schafkopf/net';
 import { useId, useState } from 'react';
@@ -27,7 +31,8 @@ function options(view: TableView): RuleOptions {
   const { players, deck } = view.rules;
   const { contracts, allowTout, allPassed, tariff, ramsch, laufende, sie, davonlaufen, kontra } =
     view.rules;
-  const { botStrength, cardSet } = view.rules;
+  const { botStrength, cardSet, kontraRegeln, laufendeZaehlen, toutFaktor, einheit } = view.rules;
+  const { mindeststufen, gleicherGeber } = view.rules;
   return {
     players,
     deck,
@@ -40,6 +45,12 @@ function options(view: TableView): RuleOptions {
     sie,
     davonlaufen,
     kontra,
+    kontraRegeln: { ...kontraRegeln },
+    laufendeZaehlen,
+    toutFaktor,
+    einheit,
+    mindeststufen,
+    gleicherGeber,
     botStrength,
     cardSet,
   };
@@ -52,6 +63,8 @@ export function LobbySettings({ view, host }: Props) {
   const setupGroup = useId();
   const strengthGroup = useId();
   const cardSetGroup = useId();
+  const presetGroup = useId();
+  const preset = presetOf(current);
   const theme = cardTheme(current.cardSet);
   const change = (patch: Partial<RuleOptions>) => host.setRules({ ...current, ...patch });
   const three = current.players === 3;
@@ -105,6 +118,25 @@ export function LobbySettings({ view, host }: Props) {
 
   return (
     <div className="regeln-einstellung">
+      <fieldset className="regeln-einstellung__gruppe">
+        <legend>{T.preset}</legend>
+        <div className="row">
+          {(Object.keys(RULE_PRESETS) as RulePreset[]).map((name) => (
+            <label key={name} className="check">
+              <input
+                type="radio"
+                name={presetGroup}
+                value={name}
+                checked={preset === name}
+                onChange={() => host.setRules(applyPreset(current, name))}
+              />
+              {T.presetName[name]}
+            </label>
+          ))}
+        </div>
+        <p className="hint">{T.presetHint[preset ?? 'own']}</p>
+      </fieldset>
+
       <fieldset className="regeln-einstellung__gruppe">
         <legend>{T.setup}</legend>
         <div className="row">
@@ -296,7 +328,7 @@ export function LobbySettings({ view, host }: Props) {
       </fieldset>
 
       <fieldset className="regeln-einstellung__gruppe">
-        <legend>{T.tariff}</legend>
+        <legend>{current.einheit === 'punkte' ? T.tariffPoints : T.tariff}</legend>
         <div className="row">
           {(
             [
@@ -319,23 +351,25 @@ export function LobbySettings({ view, host }: Props) {
         <p className="hint">{T.tariffHint}</p>
       </fieldset>
 
-      <fieldset className="regeln-einstellung__gruppe">
-        <legend>{T.laufende}</legend>
-        <div className="row">
-          {LAUFENDE_KINDS.filter((k) => available.includes(k)).map((kind: LaufendeKind) => (
-            <NumberField
-              key={`${kind}-${current.laufende[kind]}`}
-              label={KIND_NAME[kind]}
-              value={current.laufende[kind]}
-              min={1}
-              max={8}
-              error={T.invalidRange}
-              onValid={(n) => change({ laufende: { ...current.laufende, [kind]: n } })}
-            />
-          ))}
-        </div>
-        <p className="hint">{T.laufendeHint}</p>
-      </fieldset>
+      {current.laufendeZaehlen && (
+        <fieldset className="regeln-einstellung__gruppe">
+          <legend>{T.laufende}</legend>
+          <div className="row">
+            {LAUFENDE_KINDS.filter((k) => available.includes(k)).map((kind: LaufendeKind) => (
+              <NumberField
+                key={`${kind}-${current.laufende[kind]}`}
+                label={KIND_NAME[kind]}
+                value={current.laufende[kind]}
+                min={1}
+                max={8}
+                error={T.invalidRange}
+                onValid={(n) => change({ laufende: { ...current.laufende, [kind]: n } })}
+              />
+            ))}
+          </div>
+          <p className="hint">{T.laufendeHint}</p>
+        </fieldset>
+      )}
     </div>
   );
 }

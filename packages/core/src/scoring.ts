@@ -9,7 +9,8 @@
  *  3. Zahlungen und Pott – für alle Spielarten dieselbe Formel.
  *
  * Tarif (siehe RuleSet.tariff): Grundtarif + Schneider + Schwarz + Laufende.
- * Tout: (Grundtarif + Laufende) × 2, ohne Schneider/Schwarz. Sie: Grundtarif × 4.
+ * Tout: (Grundtarif + Laufende) × `toutFaktor` (Standard 2), ohne Schneider/Schwarz.
+ * Sie: Grundtarif × 4. Laufende nur mit `laufendeZaehlen`.
  * Bettel: nur Grundtarif.
  */
 
@@ -86,6 +87,11 @@ export interface HandResult {
   payments: number[];
   /** Änderung des Potts (Stock). Immer gilt: Summe(payments) + potDelta = 0. */
   potDelta: number;
+  /**
+   * Unberechtigte Spritze (Turnier A9): wer gespritzt hat und die Verdopplung allein trägt.
+   * Fehlt sonst.
+   */
+  unberechtigteSpritze?: Seat;
 }
 
 /** Ergebnis ohne Spiel und ohne Zahlungen (Zusammenwerfen). */
@@ -162,7 +168,7 @@ export function partyOutcome(state: HandState): Outcome {
   } else {
     const run = countLaufende(trumps, state.initialHands, party);
     const threshold = mode.hasLaufende ? rules.laufende[contract.kind as LaufendeKind] : null;
-    if (threshold !== null && run >= threshold) laufende = run;
+    if (rules.laufendeZaehlen && threshold !== null && run >= threshold) laufende = run;
 
     if (sie) {
       won = true;
@@ -171,8 +177,9 @@ export function partyOutcome(state: HandState): Outcome {
     } else if (contract.tout) {
       won = partyTricks.length === totalTricks;
       if (laufende > 0) parts.push({ label: 'laufende', amount: laufende * extra });
+      // Tout = (Grundtarif + Laufende) × Faktor (Standard 2, Turnier 3).
       const single = parts.reduce((sum, p) => sum + p.amount, 0);
-      parts.push({ label: 'tout', amount: single });
+      parts.push({ label: 'tout', amount: single * (rules.toutFaktor - 1) });
     } else {
       won = partyPoints >= 61;
       const loserTricks = won ? totalTricks - partyTricks.length : partyTricks.length;
@@ -259,14 +266,48 @@ export function settleOutcome(
   return { payments, potDelta: potWon > 0 ? -potWon : 0 };
 }
 
+/**
+ * Unberechtigte Spritze (REGELN.md, „Turnier (SCB 2025)“, A9; Annahme 84): Kontra ohne Re, die
+ * Gegenpartei bleibt Schneider und macht höchstens einen Stich, kein Tout. Gibt den Spritzenden
+ * zurück, sonst `null`.
+ */
+export function unberechtigteSpritze(state: HandState, outcome: Outcome): Seat | null {
+  const { kontra, re } = state.doubling;
+  if (!state.rules.kontra || !state.rules.kontraRegeln.unberechtigt) return null;
+  if (kontra === null || re !== null || outcome.details.type !== 'party') return null;
+  const d = outcome.details;
+  if (d.contract.tout) return null;
+  const opponentTricks = state.tricks.length - d.partyTricks;
+  return 120 - d.partyPoints <= 29 && opponentTricks <= 1 ? kontra : null;
+}
+
 /** Rechnet ein fertig gespieltes Spiel ab: alle drei Stufen. */
 export function scoreHand(state: HandState): HandResult {
   const outcome = outcomeOf(state);
   const factors = factorsFor(state, outcome);
-  return {
-    kind: 'played',
-    outcome,
-    factors,
-    ...settleOutcome(outcome, factors, state.rules.players, state.carry.pot),
-  };
+  const settled = settleOutcome(outcome, factors, state.rules.players, state.carry.pot);
+  const spritzer = unberechtigteSpritze(state, outcome);
+  if (spritzer !== null) {
+    // Die übrigen Verlierer zahlen den Wert ohne die Spritze, der Spritzende den Rest.
+    const single = settleOutcome(
+      outcome,
+      factors.filter((f) => f.reason !== 'kontra'),
+      state.rules.players,
+      state.carry.pot,
+    );
+    const payments = settled.payments.map((p, seat) =>
+      outcome.losers.includes(seat) && seat !== spritzer ? single.payments[seat]! : p,
+    );
+    const others = payments.reduce((sum, p, seat) => (seat === spritzer ? sum : sum + p), 0);
+    payments[spritzer] = -(others + settled.potDelta) || 0;
+    return {
+      kind: 'played',
+      outcome,
+      factors,
+      payments,
+      potDelta: settled.potDelta,
+      unberechtigteSpritze: spritzer,
+    };
+  }
+  return { kind: 'played', outcome, factors, ...settled };
 }

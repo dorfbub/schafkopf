@@ -1,6 +1,7 @@
 import type { TableView } from '@schafkopf/core';
 import type { AbsentSeatInfo, ClientSession, HostSession } from '@schafkopf/net';
 import { useSyncExternalStore } from 'react';
+import { setMoneyUnit } from '../i18n/de';
 import { TutorProvider, useTutorSession } from '../tutor/context';
 import { tutorSettings } from '../tutor/settings';
 import { TableBoard } from './table/TableBoard';
@@ -22,6 +23,8 @@ interface Props {
  */
 export function Table({ view, client, host, absent, onLeave, solo = false }: Props) {
   const { on } = useSyncExternalStore(tutorSettings.subscribe, tutorSettings.getSnapshot);
+  // Beträge in Cent oder Spielpunkten (K8); gilt für alle Anzeigen dieses Tisches.
+  setMoneyUnit(view.rules.einheit);
   const tutor = useTutorSession(solo && on && view.you !== null, view);
   return (
     <TutorProvider session={tutor}>

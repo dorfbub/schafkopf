@@ -35,6 +35,7 @@ Abhängigkeiten zeigen nur in Pfeilrichtung: `web → net → core`, `web → bo
 | `trick.ts`      | Bedienpflicht und Stichgewinner – allgemein, über eine `CardOrder`                                                                              |
 | `modes.ts`      | Spielarten als `ModeDefinition` (Parteien, Tarifklasse, Trümpfe je Stich, Hooks); `BID_ORDER` als einzige Quelle für den Rang                   |
 | `rules.ts`      | `RuleSet`: alles, was am Tisch einstellbar ist (Blatt, Spielarten, Tarif, „alle weiter“, …)                                                     |
+| `rules.ts`      | Regelsätze `RULE_PRESETS` (Standard, Turnier SCB 2025, K8): `presetOf` erkennt, `applyPreset` übernimmt; Einzelregeln bleiben einstellbar       |
 | `hand.ts`       | Ein Spiel: `dealHand` (mit `HandCarry`), `applyAction`, `legalCards`, `legalContracts`                                                          |
 | `allPassed.ts`  | Registry `ALL_PASSED`: was bei „alle weiter“ geschieht, je `RuleSet.allPassed`                                                                  |
 | `prelude.ts`    | Vorspiel-Hook: `PreludeDefinition`, `PreludeState`, `weddingPrelude(n)` für die Hochzeit                                                        |

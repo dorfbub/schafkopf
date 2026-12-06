@@ -4,9 +4,11 @@ import {
   type HandView,
   type PlayerAction,
   type Rng,
+  type RuleSet,
   MODES,
   createRng,
   type SeedInput,
+  meldeMinimum,
   pick,
 } from '@schafkopf/core';
 import { preludeMove } from './prelude';
@@ -27,12 +29,14 @@ export function createRandomBot(seed: SeedInput, minTrumps = 5): Bot {
     return trumpCount >= minTrumps && callable.length > 0;
   }
 
-  function bid(view: HandView): BidCall {
+  function bid(view: HandView, rules?: RuleSet): BidCall {
     const calls = view.legalCalls;
     const find = (ok: (c: BidCall) => boolean) => calls.find(ok);
     const passive = calls[0]!;
     switch (view.auction.stage) {
       case 'interest':
+        // Er will nur Sauspiele; hinter einem Melder mit Mindeststufe (A10) ginge das nicht.
+        if (rules && meldeMinimum(rules, view.bids)) return passive;
         return (wantsSauspiel(view) && find((c) => c.type === 'interest')) || passive;
       case 'duel': {
         if (!wantsSauspiel(view)) return passive;
@@ -50,8 +54,8 @@ export function createRandomBot(seed: SeedInput, minTrumps = 5): Bot {
   }
 
   return {
-    decide(view: HandView): PlayerAction {
-      if (view.phase === 'bidding') return { type: 'bid', call: bid(view) };
+    decide(view: HandView, rules?: RuleSet): PlayerAction {
+      if (view.phase === 'bidding') return { type: 'bid', call: bid(view, rules) };
       if (view.phase === 'prelude') return { type: 'prelude', move: preludeMove(view) };
       return { type: 'play', card: pick(view.legalCards, rng) };
     },

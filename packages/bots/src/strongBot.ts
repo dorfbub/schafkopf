@@ -17,6 +17,7 @@ import {
   SUITS,
   bidValue,
   card,
+  meldeMinimum,
   createDeck,
   createRng,
   effectiveSuit,
@@ -138,7 +139,8 @@ export function createStrongBot(seed: number, options: StrongBotOptions = {}): B
         // Mit Tabelle sagt er an wie die Heuristik: Die Tabelle beruht auf hunderten
         // Probespielen je Blatt, die eigene Suche hätte nur ein gutes Dutzend.
         if (byTable) return suggestion;
-        return { type: 'bid', call: bid(view, suggestion.call, bidding, rng, options) };
+        const table = { ...options, rules: rules ?? options.rules };
+        return { type: 'bid', call: bid(view, suggestion.call, bidding, rng, table) };
       }
       if (view.phase !== 'playing' || suggestion.type !== 'play') return suggestion;
       if (view.legalCards.length <= 1 || !log.complete) return suggestion;
@@ -224,7 +226,10 @@ function planBid(view: HandView, rng: Rng, options: StrongBotOptions): BidPlan {
   const players = view.handSizes.length;
   const deckSize = view.handSizes.reduce((a, b) => a + b, 0);
   const rules = rulesFor(options, players, deckSize);
-  const rated = biddable(view, rules).map((contract) => ({
+  // Mit Mindeststufen (Turnier A10) nur Spiele ab der Stufe, die dieser Melder braucht.
+  const min = meldeMinimum(rules, view.bids);
+  const allowed = biddable(view, rules).filter((c) => !min || bidValue(c) >= bidValue(min));
+  const rated = allowed.map((contract) => ({
     contract,
     margin: rateContract(view.hand, contract, deckSize),
   }));
