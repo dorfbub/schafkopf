@@ -9,3 +9,4 @@ dist-e2e
 playwright-report
 test-results
 packages/core/test/reference-games.json
+packages/bots/test/fixtures/netz-zustaende.json

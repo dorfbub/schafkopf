@@ -812,7 +812,6 @@ export class HostSession {
     this.botPlans.set(seat, token);
     this.schedule(() => {
       if (this.botPlans.get(seat) !== token) return; // überholt durch eine neue Planung
-      this.botPlans.delete(seat);
       const current = this.table.hand;
       const seats = current ? pendingSeats(current) : [];
       if (
@@ -822,17 +821,36 @@ export class HostSession {
         this.botFor(seat) !== bot || // Spieler ist zurück und zieht selbst
         this.waitsForHuman(seats)
       ) {
+        this.botPlans.delete(seat);
         return this.driveBots();
       }
       const view = handViewFor(current, seat);
-      let error: HostErrorCode | null;
+      const decide = () => {
+        if (this.botPlans.get(seat) !== token) return;
+        this.botPlans.delete(seat);
+        // Während der Vorarbeit kann sich das Spiel geändert haben: dann neu planen.
+        if (this.closed || this.table.hand !== current || this.botFor(seat) !== bot) {
+          return this.driveBots();
+        }
+        let error: HostErrorCode | null;
+        try {
+          error = this.apply(seat, bot.decide(view, current.rules));
+        } catch {
+          error = 'bad_message';
+        }
+        // Ein fehlerhafter Bot darf den Tisch nicht blockieren: irgendetwas Erlaubtes tun.
+        if (error) this.apply(seat, fallbackAction(view));
+      };
+      let pending: Promise<void> | null;
       try {
-        error = this.apply(seat, bot.decide(view, current.rules));
+        pending = bot.prepare?.(view, current.rules) ?? null;
       } catch {
-        error = 'bad_message';
+        pending = null;
       }
-      // Ein fehlerhafter Bot darf den Tisch nicht blockieren: irgendetwas Erlaubtes tun.
-      if (error) this.apply(seat, fallbackAction(view));
+      // Die Vorarbeit (Netz im Worker) liefert ihr Ergebnis asynchron; der Bot meldet selbst, wenn
+      // sie zu lange braucht (dann entscheidet er ohne).
+      if (pending) void pending.then(decide, decide);
+      else decide();
     }, delay);
   }
 

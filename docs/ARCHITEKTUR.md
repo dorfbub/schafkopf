@@ -298,6 +298,7 @@ mitgibt (ohne sie gelten die Standardregeln). `createRandomBot` ist der Platzhal
 | `anfaenger`           | `createBeginnerBot`  | Faustregeln, aber ohne Gedächtnis, 40 % Fehlgriffe, überreizt knapp   |
 | `normal`              | `createHeuristicBot` | Faustregeln vom Wirtshaustisch (B1), unverändert die Referenz         |
 | `stark`               | `createStrongBot`    | Monte-Carlo-Suche über mögliche Kartenverteilungen, Heuristik im Kern |
+| `ki`                  | `createNetBot`       | Gelerntes Netz im Kartenspiel (B7), sonst wie „Stark“                 |
 
 `createBotOfStrength(stärke, seed, regeln, optionen)` wählt die passende Fabrik.
 
@@ -328,6 +329,38 @@ mitgibt (ohne sie gelten die Standardregeln). `createRandomBot` ist der Platzhal
   zu Ende.
 - **Zeit und Zufall:** ESLint verbietet in `packages/bots/src` `Math.random`, `Date.now` und
   `performance`.
+
+**KI im Einzelnen** (`netBot.ts`, `netz/`, B7): Das Spiel-Netz aus dem Forschungsprojekt
+(`Schafkopf_ML`, P10: PPO-Selbstspiel, 7,9·10⁷ Partien, Modell `seed1-ende`) entscheidet Karten und
+Kontra (= Spritze, nur mit Trumpf) in Sauspiel, Solo, Wenz und Farbwenz (auch Tout), langes Blatt,
+zu viert. Ansage, Re, Vorspiel, alle übrigen Spiele und jede Lage ohne Netz (lädt noch, Laden
+gescheitert, Stich fehlt) entscheidet „Stark“.
+
+- **Kodierung** (`netz/encode.ts`): Nachbau von `crates/skcore/src/encode.rs` (Version 1, 1561
+  Eingänge, alles relativ zum Beobachter, nach der Ansage farbnormalisiert: Ruffarbe → Eichel,
+  Trumpffarbe → Herz). Den Stichverlauf schreibt der Bot selbst mit (`updateNetMemory`, wie
+  „Stark“). Die Ansage-Merkmale bildet `auctionFeatures` aus den Rufen der App: „Ich würde“ =
+  Meldung „spiele“ mit der Mindeststufe nach Zahl der Melder davor, genannte Spielart = Stufe,
+  „ich auch“ = laufende Stufe. Eine offizielle Versteigerung, in der App nachgespielt, ergibt so
+  genau die Werte des Rust-Kerns; Ansagen, die nur die App kennt, sind angenähert.
+- **Inferenz** (`netz/sknn.ts`): reines TypeScript, Format `sknn/1`, int8-Gewichte mit Skala je
+  Neuron, dünn besetzte Eingabeschicht. Gewichte als statische Datei
+  `apps/web/public/netz/seed1-ende.int8.sknn` (2,96 MB, gzip 2,48 MB), erzeugt mit
+  `scripts/p13_export.py gewichte` im Forschungsprojekt.
+- **Rechnen:** Die Web-App rechnet im Web Worker (`apps/web/src/netz/`); er lädt die Datei beim
+  ersten KI-Bot, prüft SHA-256 und `encoding_version` und antwortet je Anfrage mit Logits und
+  Hilfskopf. Weil `decide` synchron ist, gibt es `Bot.prepare`: Der Host ruft es vor `decide`,
+  wartet auf das Versprechen (der Bot schickt die kodierte Sicht an den Worker) und fragt dann
+  `decide`, das das fertige Ergebnis nimmt; hat sich das Spiel inzwischen geändert, plant der Host
+  neu. Nach 3 s ohne Antwort entscheidet der Bot ohne Netz. Tests und Messungen rechnen direkt
+  (`modelEvaluator`). Der Service Worker legt die Datei erst beim ersten Gebrauch in einen eigenen
+  Cache (`schafkopf-netz`), der Versionswechsel überdauert.
+- **Prüfung:** Differentialtest der Kodierung gegen den Rust-Kern
+  (`packages/bots/scripts/netz/difftest/run.sh`, braucht cargo und das Forschungsprojekt daneben,
+  ändert dort nichts): 10⁵ Partien mit offizieller Ansage und Spritze, alle Vektoren bitgleich.
+  `netzSknn.test.ts` vergleicht die Inferenz mit PyTorch (Fixture aus `scripts/netz/fixture.py`),
+  `netBot.test.ts` Regeltreue, Rückfall, `prepare` und Kontra, `strengthNetz.test.ts` die
+  Spielstärke (gegen Normal +0,292 ± 0,014 SP, gegen Stark +0,046 ± 0,034 SP).
 
 **Einstellung:** `RuleSet.botStrength` (Standard `normal`) stellt der Gastgeber in der Lobby für
 alle Bots ein. Sie reist mit den Regeln in Sicht, Protokoll und Speicherstand und wird mit

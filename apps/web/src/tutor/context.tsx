@@ -7,6 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { netzEvaluator } from '../netz/client';
 import { createWorkerEngine } from './engine';
 import { type TutorSession, type TutorSnapshot, TutorSession as Session } from './session';
 import { tutorSettings } from './settings';
@@ -51,7 +52,8 @@ export function useTutorSession(enabled: boolean, view: TableView): TutorSession
   useEffect(() => {
     if (!enabled) return;
     const engine = createWorkerEngine();
-    const s = new Session(engine, tutorSettings.getSnapshot().auto);
+    // Kartenverortung (T7): das Netz lädt erst, wenn man Max danach fragt.
+    const s = new Session(engine, tutorSettings.getSnapshot().auto, netzEvaluator());
     setSession(s);
     return () => {
       s.dispose();

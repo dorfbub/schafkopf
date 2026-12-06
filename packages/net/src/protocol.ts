@@ -38,7 +38,8 @@ import type { PlayerAction, RuleError, Seat, TableView } from '@schafkopf/core';
  * `laufendeZaehlen`, `toutFaktor`, `einheit`, `mindeststufen`, `gleicherGeber`),
  * `HandResult.unberechtigteSpritze`; Kontra bis zur zweiten Karte.
  */
-export const PROTOCOL_VERSION = 20;
+/** 21: Bot-Stufe „KI“ (B7): `RuleSet.botStrength` kennt `ki`. */
+export const PROTOCOL_VERSION = 21;
 
 export type ClientMessage =
   | {

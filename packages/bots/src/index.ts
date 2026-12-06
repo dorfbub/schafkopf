@@ -9,3 +9,6 @@ export * from './doubling';
 export * from './ansage';
 export * from './inference';
 export * from './netzregeln';
+export * from './netBot';
+export * from './netz/encode';
+export * from './netz/sknn';

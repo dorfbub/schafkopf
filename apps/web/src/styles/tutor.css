@@ -424,3 +424,45 @@
   color: var(--color-accent);
   font-weight: var(--weight-bold);
 }
+
+/* Kartenverortung aus dem Netz (T7): kleine Tabelle, wahrscheinlichster Sitz hervorgehoben. */
+.tutor-verortung {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.tutor-verortung th,
+.tutor-verortung td {
+  padding: 2px var(--space-1);
+  border-bottom: var(--border-thin) solid var(--color-paper-line);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tutor-verortung th[scope='row'],
+.tutor-verortung thead th:first-child {
+  text-align: left;
+  font-weight: var(--weight-semibold);
+}
+
+.tutor-verortung thead th {
+  color: var(--color-on-paper-muted);
+  font-weight: var(--weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tutor-verortung th[scope='row'],
+.tutor-verortung thead th:first-child {
+  width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tutor-verortung__hoch {
+  font-weight: var(--weight-bold);
+  color: var(--color-accent);
+}

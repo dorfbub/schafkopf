@@ -11,6 +11,11 @@
 const VERSION = '__VERSION__';
 const PRECACHE = __PRECACHE__;
 const CACHE = `schafkopf-${VERSION}`;
+/**
+ * Gewichte des Bots „KI“ (B7): nicht vorab (3 MB für alle), sondern beim ersten Gebrauch, in einem
+ * eigenen Cache, der Versionswechsel überdauert – der Dateiname nennt das Modell.
+ */
+const NETZ_CACHE = 'schafkopf-netz';
 
 self.addEventListener('install', (event) => {
   // `cache: 'reload'` umgeht den HTTP-Cache, sonst landen u. U. alte Dateien im neuen Cache.
@@ -28,7 +33,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith('schafkopf-') && k !== CACHE)
+            .filter((k) => k.startsWith('schafkopf-') && k !== CACHE && k !== NETZ_CACHE)
             .map((k) => caches.delete(k)),
         ),
       )
@@ -45,6 +50,21 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.includes('/netz/')) {
+    event.respondWith(
+      caches.open(NETZ_CACHE).then((cache) =>
+        cache.match(request).then(
+          (hit) =>
+            hit ??
+            fetch(request).then((response) => {
+              if (response.ok) void cache.put(request, response.clone());
+              return response;
+            }),
+        ),
+      ),
+    );
+    return;
+  }
   // Einladungslinks (#tisch=…) und Suchparameter ändern nichts an der Seite selbst.
   const key = request.mode === 'navigate' ? new URL('./', self.registration.scope).href : request;
   event.respondWith(

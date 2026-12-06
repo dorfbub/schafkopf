@@ -5,6 +5,7 @@
  */
 
 import { createBotOfStrength } from '@schafkopf/bots';
+import { netzEvaluator } from './netz/client';
 import {
   ClientSession,
   type HostOptions,
@@ -265,6 +266,13 @@ function e2eSeed(): (() => number) | undefined {
   return () => next!++;
 }
 
+/** Netz für „KI“-Bots: Der Download startet mit dem ersten KI-Bot, nicht erst beim ersten Zug. */
+function kiNetz() {
+  const net = netzEvaluator();
+  void net.load();
+  return net;
+}
+
 /** Zeitbudget je Entscheidung für „Stark“; zusammen mit dem Rest bleibt es unter 300 ms. */
 const STRONG_BOT_BUDGET_MS = 200;
 
@@ -280,12 +288,17 @@ function hostOptions(): Omit<HostOptions, 'rules' | 'roomId'> {
       : {}),
     // Stärke aus den Tischregeln (B2). Die Uhr begrenzt die Suche von „Stark“ auf langsamen
     // Geräten; ohne sie bliebe es beim festen Rechenbudget.
+    // „KI“ (B7) rechnet das Netz im Web Worker; der Download startet mit dem ersten KI-Bot.
     createBot: (seat, rules) =>
       createBotOfStrength(
         rules.botStrength,
         crypto.getRandomValues(new Uint32Array(1))[0]! + seat,
         rules,
-        { now: () => performance.now(), budgetMs: STRONG_BOT_BUDGET_MS },
+        {
+          now: () => performance.now(),
+          budgetMs: STRONG_BOT_BUDGET_MS,
+          ...(rules.botStrength === 'ki' ? { net: kiNetz() } : {}),
+        },
       ),
   };
 }

@@ -49,10 +49,10 @@ export const LAUFENDE_KINDS: readonly LaufendeKind[] = [
 ];
 
 /**
- * Spielstärke der Bots am Tisch (B2). Keine Spielregel, aber eine Einstellung des Gastgebers,
+ * Spielstärke der Bots am Tisch (B2; „KI“ seit B7). Keine Spielregel, aber eine Einstellung des Gastgebers,
  * die mit den Regeln in Sicht und Speicherstand reist; der Kern selbst wertet sie nicht aus.
  */
-export const BOT_STRENGTHS = ['anfaenger', 'normal', 'stark'] as const;
+export const BOT_STRENGTHS = ['anfaenger', 'normal', 'stark', 'ki'] as const;
 export type BotStrength = (typeof BOT_STRENGTHS)[number];
 
 /**
