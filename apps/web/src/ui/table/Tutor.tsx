@@ -109,6 +109,7 @@ export function TutorCorner({ hand, seats, settled }: Props) {
               questions={snap.questions}
               finished={snap.finished}
               ctx={ctx}
+              me={me}
               onAsk={(q) => session.ask(q)}
               onReveal={() => session.reveal()}
               onMenu={() => session.menu()}
@@ -139,6 +140,7 @@ interface BodyProps {
   questions: Question[];
   finished: boolean;
   ctx: TutorTextContext;
+  me: number | null;
   onAsk: (q: Question) => void;
   onReveal: () => void;
   onMenu: () => void;
@@ -150,6 +152,7 @@ function BubbleBody({
   questions,
   finished,
   ctx,
+  me,
   onAsk,
   onReveal,
   onMenu,
@@ -195,7 +198,111 @@ function BubbleBody({
       );
     case 'review':
       return <ReviewBody bubble={bubble} onReveal={onReveal} onMenu={onMenu} onClose={onClose} />;
+    case 'verortung':
+      return (
+        <WhereBody
+          bubble={bubble}
+          ctx={ctx}
+          me={me}
+          onReveal={onReveal}
+          onMenu={onMenu}
+          onClose={onClose}
+        />
+      );
+    case 'ohneNetz':
+      return (
+        <>
+          <p className="tutor-blase__text">{T.noNet}</p>
+          <Actions onMenu={onMenu} onClose={onClose} />
+        </>
+      );
   }
+}
+
+/** Kartenverortung aus dem Netz (T6): erst das Wichtigste, auf Wunsch alle Karten. */
+function WhereBody({
+  bubble,
+  ctx,
+  me,
+  onReveal,
+  onMenu,
+  onClose,
+}: {
+  bubble: Extract<Bubble, { kind: 'verortung' }>;
+  ctx: TutorTextContext;
+  me: number | null;
+  onReveal: () => void;
+  onMenu: () => void;
+  onClose: () => void;
+}) {
+  const v = bubble.verortung;
+  const rel = (seat: number) => (me === null ? 0 : (seat - me + 4) % 4);
+  const others = [1, 2, 3].map((j) => ((me ?? 0) + j) % 4);
+  return (
+    <>
+      <p className="tutor-blase__frage">
+        {T.question(bubble.question.id, bubble.question.params, ctx)}
+      </p>
+      <p className="tutor-blase__anstoss">{T.whereIntro}</p>
+      {v.rufsau && (
+        <p className="tutor-blase__text">
+          {T.whereRufsau(
+            ctx.name(v.rufsau.seats[0]!.seat),
+            rel(v.rufsau.seats[0]!.seat),
+            v.rufsau.seats[0]!.p,
+          )}
+        </p>
+      )}
+      {v.topTrumps.map((t) => (
+        <p key={t.card} className="tutor-blase__text">
+          {T.whereTrump(t.card, ctx.name(t.seats[0]!.seat), rel(t.seats[0]!.seat), t.seats[0]!.p)}
+        </p>
+      ))}
+      <p className="tutor-blase__text">
+        {T.whereTrumps(
+          v.topTrumps.length === 0
+            ? []
+            : v.trumps.map((x) => ({ name: ctx.name(x.seat), expected: x.expected })),
+        )}
+      </p>
+      {bubble.stage >= 2 && (
+        <table className="tutor-verortung" aria-label={T.whereTableLabel}>
+          <thead>
+            <tr>
+              <th scope="col">{T.whereCard}</th>
+              {others.map((s) => (
+                <th key={s} scope="col" title={ctx.name(s)}>
+                  {T.whereShortName(ctx.name(s))}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {v.cards.map((c) => (
+              <tr key={c.card}>
+                <th scope="row">{T.whereCardName(c.card)}</th>
+                {others.map((s) => {
+                  const p = c.seats.find((x) => x.seat === s)!.p;
+                  return (
+                    <td key={s} className={p >= 0.5 ? 'tutor-verortung__hoch' : undefined}>
+                      {T.wherePercent(p)}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <p className="tutor-blase__text tutor-blase__text--leise">{T.whereNote}</p>
+      <Actions
+        next={bubble.stage === 1 ? T.whereAll : undefined}
+        onNext={onReveal}
+        onMenu={onMenu}
+        onClose={onClose}
+      />
+    </>
+  );
 }
 
 function Actions({
@@ -260,6 +367,11 @@ function AdviceBody({
         </p>
       )}
       {stage >= 3 && <Reasons advice={advice} re={re} />}
+      {stage >= 3 && bubble.netz && (
+        <p className="tutor-blase__text tutor-blase__text--leise">
+          {T.netChoice(bubble.netz.filter((c, i) => i === 0 || c.share >= 0.1).slice(0, 2))}
+        </p>
+      )}
       <Actions
         next={stage === 1 ? T.askRecommend : stage === 2 ? T.askWhy : undefined}
         onNext={onReveal}

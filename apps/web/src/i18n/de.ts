@@ -515,11 +515,13 @@ export const RULES_TEXT = {
     anfaenger: 'Anfänger',
     normal: 'Normal',
     stark: 'Stark',
+    ki: 'KI',
   } satisfies Record<BotStrength, string>,
   botStrengthHint: {
     anfaenger: 'Zählt nicht mit und greift öfter daneben – gut zum Lernen.',
     normal: 'Spielt nach den Faustregeln vom Wirtshaustisch.',
     stark: 'Rechnet vor jedem Zug mögliche Kartenverteilungen durch.',
+    ki: 'Spielt die Karten mit einem neuronalen Netz, das aus Millionen Spielen gegen sich selbst gelernt hat (Sauspiel, Solo, Wenz, Farbwenz). Sagt an wie „Stark“; lädt einmalig 3 MB.',
   } satisfies Record<BotStrength, string>,
   cardSet: 'Kartenbild',
   cardSetHint: 'Gilt für alle am Tisch.',
@@ -848,6 +850,8 @@ export const TUTOR_TEXT = {
         return `${seatName(p, 'gegner', c, 'Einer')} will höher – soll ich halten?`;
       case 'frage.karte.welche':
         return 'Welche Karte ist sinnvoll, und welche Strategie steckt dahinter?';
+      case 'frage.karte.wo':
+        return 'Wer hat welche Karten noch?';
       case 'frage.kontra':
         return `Soll ich gegen das ${kindWord(p)} von ${seatName(p, 'spieler', c, 'dem Spieler')} Kontra geben?`;
       case 'frage.re':
@@ -982,4 +986,43 @@ export const TUTOR_TEXT = {
   lobbyAutoHint: 'Dann stellt er zuerst eine Frage – die Antwort gibt es nur, wenn du willst.',
   /** Hervorgehobene Karte bzw. Knopf. */
   tipLabel: 'Empfehlung von Max',
+
+  /** Kartenverortung aus dem Netz (T6). `rel`: 1 links, 2 gegenüber, 3 rechts von einem selbst. */
+  whereIntro: 'Was noch draußen ist, schätzt das Netz so ein:',
+  whereRufsau: (name: string, rel: number, p: number) =>
+    `${chance(p)} hat ${name}, ${relWord(rel)}, die Rufsau.`,
+  whereTrump: (card: string, name: string, rel: number, p: number) =>
+    `${chance(p)} hat ${name}, ${relWord(rel)}, ${cardPhrase(card, 'akk')}.`,
+  whereTrumps: (parts: { name: string; expected: number }[]) =>
+    parts.length === 0
+      ? 'Draußen ist kein Trumpf mehr.'
+      : `Trümpfe draußen: ${parts.map((x) => `${x.name} etwa ${decimal(x.expected)}`).join(' · ')}.`,
+  whereNote:
+    'Das Netz hat aus Millionen Spielen gelernt, Ansage und gefallene Karten zu lesen. „80 %“ heißt: in etwa vier von fünf solchen Lagen.',
+  whereAll: 'Alle Karten zeigen',
+  whereCard: 'Karte',
+  /** Kurzer Name für die Spalten der Tabelle: erstes Wort, ohne „(Bot)“. */
+  whereShortName: (name: string) => name.replace(/\s*\(Bot\)$/, '').split(' ')[0] ?? name,
+  whereTableLabel: 'Wer welche Karte hat, geschätzt in Prozent',
+  whereCardName: (card: string) => cardPhrase(card, 'nom').replace(/^\S+ /, ''),
+  wherePercent: (p: number) => `${Math.round(p * 100)} %`,
+  noNet:
+    'Dafür brauche ich das Netz, und das ließ sich gerade nicht laden. Frag mich später noch einmal.',
+  /** Zweite Meinung zur Kartenwahl (T6). */
+  netChoice: (choices: { card: string; share: number }[]) =>
+    `Zweite Meinung vom Netz: ${choices
+      .map((c) => `zu ${Math.round(c.share * 100)} % ${cardPhrase(c.card, 'akk')}`)
+      .join(', ')}.`,
 };
+
+/** „Mit 80 %“, ab 99 % „Ziemlich sicher“ (das Netz ist kalibriert, aber nie ganz sicher). */
+function chance(p: number): string {
+  const pct = Math.round(p * 100);
+  return pct >= 99 ? 'Ziemlich sicher' : `Mit ${pct} %`;
+}
+
+function relWord(rel: number): string {
+  return rel === 1 ? 'links von dir' : rel === 2 ? 'dir gegenüber' : 'rechts von dir';
+}
+
+const decimal = (x: number) => (Math.round(x * 10) / 10).toFixed(1).replace('.', ',');

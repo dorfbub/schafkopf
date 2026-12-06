@@ -20,7 +20,7 @@ Pakete verschiedener Buchstaben können parallel laufen, sofern keine Abhängigk
 | 3     | Ausbau                    | K3a–K3d, K4, K5, K6, B2            |
 | 4     | Hausregeln                | H1, H2, H3, B3                     |
 | 5     | Besser werden             | T1, T2                             |
-| 6     | Stärkere Bots und Max     | T3, T4, B4, B5, B6, T5             |
+| 6     | Stärkere Bots und Max     | T3, T4, B4, B5, B6, T5, B7, T6     |
 
 ## Welches Modell für welches Paket
 
@@ -661,6 +661,43 @@ reproduzierbare Kern liefert die Trainingsdaten.
 - **Abnahme (Entwurf):** Dokument mit Verfahren, Aufwand, Risiken und einem kleinen Machbarkeits-
   versuch (z. B. Netz, das „Stark“ beim Zugeben nachahmt, mit Trefferquote).
 
+### B7 · Bot-Stufe „KI“ aus dem gelernten Netz
+
+Eine vierte Stufe neben Anfänger, Normal und Stark: Im Kartenspiel entscheidet das Netz, das das
+Forschungsprojekt (`Schafkopf_ML`, P10) per Selbstspiel gelernt hat. Grundlage:
+`Schafkopf_Paper/notizen/p13-app-paket.md` (Vorschlag), `p13-rueckfuehrung.md` (Messwerte,
+Format). Erwartet laut P11: ≈ +0,33 SP je Spiel gegen „Normal“, ≈ +0,19 gegen „Stark“ (Regelumfang
+Stufe 1, gegen Bots).
+
+- **Umfang:** Kodierung der Sicht in TypeScript (`packages/bots/src/netz/encode.ts`, nachgebaut
+  aus `crates/skcore/src/encode.rs`, Version 1), Inferenz in reinem TS (`netz/sknn.ts`, Format
+  `sknn/1`, keine Abhängigkeit), Bot `createNetBot`. Das Netz spielt Karten und entscheidet Kontra
+  (Spritze, nur mit Trumpf) in Sauspiel, Solo, Wenz, Farbwenz und Tout mit langem Blatt zu viert.
+  Ansage, Re, Vorspiel und alle übrigen Spiele (Ramsch, Bettel, Geier, Hochzeit, Hausregeln, kurzes
+  Blatt) übernimmt „Stark“; ebenso, solange die Gewichte laden oder das Laden fehlschlägt.
+  Gewichte int8 als statische Datei `apps/web/public/netz/seed1-ende.int8.sknn` (2,96 MB, gzip
+  2,48 MB), erst geladen, wenn die Stufe gewählt ist, Prüfsumme und `encoding_version` geprüft;
+  gerechnet im Web Worker.
+- **Modell:** Opus.
+- **Abnahme:**
+  1. Kodierung TS ↔ Rust bitgenau auf ≥ 10⁵ Partien (Erweiterung des Differentialtests aus
+     `Schafkopf_ML/difftest`, liegt in `packages/bots/scripts/netz/`), dazu gleiche Aktion.
+  2. `sknn.ts` gegen PyTorch: Prüfzustände aus `p13_export.py zustaende` als Fixture, Logits
+     ±10⁻⁴.
+  3. Spielstärke in der App (gepaart, gleiche Karten): KI gegen 3× Normal ≈ +0,3 SP, gegen
+     3× Stark ≈ +0,2 SP je Spiel; deutliche Abweichung heißt Fehler suchen.
+  4. Laufzeit je Zug im Browser gemessen; Regeltreue über viele Spiele; `check`, `build` sauber.
+- **Offen für Lukas:** Gewichte im öffentlichen Repo veröffentlichen (MIT)? Bis dahin nur auf dem
+  Branch.
+- **Stand:** umgesetzt (Dezember 2026), Branch `claude/ki-bot-bc3a87`, nicht in `main`. Abnahme 1:
+  10⁵ Partien, 3,2 Mio. Karten- und 60 743 Spritzen-Vektoren bitgleich, Masken gleich. Abnahme 2:
+  Logits und Hilfskopf < 10⁻⁴. Abnahme 3 (20 000 bzw. 4 000 Spiele, SP nach TO25): gegen 3× Normal
+  **+0,292 ± 0,014 SP** (+5,8 ct) je Spiel; gegen 3× Stark nur +0,046 ± 0,034 SP (4 000 Spiele) – deutlich unter P11, noch ungeklärt (offen). Bezug P11 mit derselben
+  Aufteilung (Ansage nach B4, Karten und Spritze vom Netz): +0,320 bzw. +0,149; der Rest erklärt
+  sich plausibel durch die andere Versteigerung der App und Kontra nur durch den Ausspieler.
+  Abnahme 4: Kartenzug in Node ≈ 2 ms inklusive Kodierung; im Browser (Worker, Rechner stark belastet) Median ≈ 10 ms, nicht sauber gemessen; Handy
+  nicht gemessen. Einzelheiten: `docs/ARCHITEKTUR.md`, „KI im Einzelnen“.
+
 ## T – Trainer (`packages/tutor`, `apps/web`)
 
 Ein Tutor, der Leute, die Schafkopf schon können, zu besseren Spielern macht. Er sitzt als Figur
@@ -844,6 +881,24 @@ gestrichen werden.
   ihnen.
 
 ---
+
+### T6 · Max: Kartenverortung aus dem Netz
+
+Der Hilfskopf des Netzes aus B7 schätzt je ungesehener Karte, wer sie hat (links, gegenüber,
+rechts); laut P11 in den Stichen 1–3 beim Rufsau-Besitzer zu 74 % richtig (Kartenlogik allein
+55 %) und kalibriert. Max zeigt das an, etwa „Die Rufsau hat mit 80 % dein linker Nachbar“.
+Optional eine „zweite Meinung“: wie oft das Netz jede erlaubte Karte spielen würde.
+
+- **Modell:** Opus.
+- **Abhängigkeit:** B7 (Kodierung, Gewichte, Worker).
+- **Abnahme:** Verortung aus derselben Kodierung wie B7 (Test gegen die Prüfzustände des
+  Hilfskopfs); Texte in `de.ts`; nur, wo das Netz das Spiel kennt; Max bleibt ohne Gewichte
+  benutzbar.
+- **Stand:** umgesetzt (Dezember 2026, Branch wie B7). Frage „Wer hat welche Karten noch?“:
+  Rufsau, die zwei höchsten offenen Trümpfe, Trümpfe je Mitspieler, auf Wunsch alle Karten als
+  Tabelle; zweite Meinung in der Begründung der Kartenfrage. Rufsau-Besitzer in Stich 1–3: 70 %
+  mit KI-Bots, 65 % mit Normal-Bots (P11: 74 % mit dem Agenten als Besitzer). Einzelheiten:
+  `docs/STRATEGIEN.md`, „Kartenverortung aus dem Netz (T6)“.
 
 ## I – Infrastruktur
 

@@ -1,15 +1,21 @@
 import { type CompletedTrick, type HandView, type TableView, tricksPlayed } from '@schafkopf/core';
+import type { NetOutput } from '@schafkopf/bots';
 import {
   type Advice,
   type AskKind,
+  type NetChoice,
   type Question,
   type Review,
   type RuleId,
   type TutorInput,
   type TutorOption,
+  type Verortung,
   currentAsk,
+  netChoices,
   optionKey,
   questionsFor,
+  verortung,
+  verortungInput,
 } from '@schafkopf/tutor';
 import type { TutorEngine } from './engine';
 
@@ -43,7 +49,19 @@ export type Bubble =
       situation: string;
       /** War gerade Re (statt Kontra) möglich? Für den Text der Empfehlung. */
       re: boolean;
+      /** Zweite Meinung des Netzes zur Kartenwahl (T6), falls es geladen ist. */
+      netz?: NetChoice[];
     }
+  /** Kartenverortung aus dem Netz (T6): 1 das Wichtigste, 2 alle Karten. */
+  | {
+      kind: 'verortung';
+      question: Question;
+      verortung: Verortung;
+      stage: 1 | 2;
+      situation: string;
+    }
+  /** Das Netz lässt sich nicht laden (T6). */
+  | { kind: 'ohneNetz' }
   /** Bewertung des letzten eigenen Zugs: 1 Urteil, 2 was besser gewesen wäre. */
   | { kind: 'review'; review: Review; stage: 1 | 2; auto: boolean; re: boolean }
   /** Die Rechnung ging schief; ehrlich sagen statt raten. */
@@ -89,6 +107,16 @@ const EMPTY: TutorSnapshot = {
 };
 
 const REVIEW_QUESTION: Question = { id: 'frage.rueckblick.zug', ask: 'review', params: {} };
+
+/**
+ * Netz des Bots „KI“ für Max (T6): rechnet im Web Worker (`netz/client.ts`). `evaluate` liefert
+ * `null`, solange es nicht geladen ist; `load` startet den Download und meldet, ob er gelang.
+ */
+export interface TutorNetz {
+  evaluate(x: Float32Array): NetOutput | Promise<NetOutput | null> | null;
+  load(): Promise<boolean>;
+  status(): string;
+}
 
 /** Eine kleine, feste Zahl aus der Lage – gleiche Lage, gleiche Antwort. */
 function seedOf(text: string): number {
@@ -139,6 +167,7 @@ export class TutorSession {
   constructor(
     private readonly engine: TutorEngine,
     auto = true,
+    private readonly netz: TutorNetz | null = null,
   ) {
     this.snap = { ...EMPTY, auto };
   }
@@ -177,7 +206,11 @@ export class TutorSession {
     this.situation = situation;
 
     let { open, bubble } = this.snap;
-    if (changed && bubble && (bubble.kind === 'advice' || bubble.kind === 'thinking')) {
+    if (
+      changed &&
+      bubble &&
+      (bubble.kind === 'advice' || bubble.kind === 'thinking' || bubble.kind === 'verortung')
+    ) {
       // Die Lage ist eine andere: Ein alter Rat würde verwirren.
       open = false;
       bubble = null;
@@ -250,13 +283,34 @@ export class TutorSession {
       this.pending = question;
       return;
     }
-    void this.adviceFor(input, question.ask, situation).then(
-      (advice) => {
+    if (question.ask === 'verortung') {
+      void this.netOutput(input, true).then(
+        (out) => {
+          if (this.situation !== situation || this.snap.bubble?.kind !== 'thinking') return;
+          const v = out ? verortung(input, out) : null;
+          this.set({
+            bubble: v
+              ? { kind: 'verortung', question, verortung: v, stage: 1, situation }
+              : { kind: 'ohneNetz' },
+          });
+        },
+        () => this.failed(situation),
+      );
+      return;
+    }
+    const ask = question.ask;
+    // Zweite Meinung nur, wenn das Netz schon da ist – Max lädt dafür nichts nach.
+    const second = ask === 'card' ? this.netOutput(input, false).catch(() => null) : null;
+    void this.adviceFor(input, ask, situation).then(
+      async (advice) => {
         if (this.situation !== situation || this.snap.bubble?.kind !== 'thinking') return;
         if (!advice) {
           this.set({ bubble: { kind: 'menu' } });
           return;
         }
+        const out = second ? await second : null;
+        if (this.situation !== situation || this.snap.bubble?.kind !== 'thinking') return;
+        const netz = out ? netChoices(input, out) : [];
         this.set({
           bubble: {
             kind: 'advice',
@@ -266,6 +320,7 @@ export class TutorSession {
             auto: false,
             situation,
             re: input.view.doubling.kontra !== null,
+            ...(netz.length ? { netz } : {}),
           },
         });
       },
@@ -278,6 +333,8 @@ export class TutorSession {
     const b = this.snap.bubble;
     if (b?.kind === 'advice' && b.stage < 3) {
       this.set({ bubble: { ...b, stage: (b.stage + 1) as 2 | 3 } });
+    } else if (b?.kind === 'verortung' && b.stage < 2) {
+      this.set({ bubble: { ...b, stage: 2 } });
     } else if (b?.kind === 'review' && b.stage < 2) {
       this.set({ bubble: { ...b, stage: 2 } });
     }
@@ -295,7 +352,7 @@ export class TutorSession {
     const order = this.order++;
     // Der Rat zu dieser Lage ist mit dem Zug erledigt.
     const b = this.snap.bubble;
-    if (b && (b.kind === 'advice' || b.kind === 'thinking'))
+    if (b && (b.kind === 'advice' || b.kind === 'thinking' || b.kind === 'verortung'))
       this.set({ open: false, bubble: null });
     void this.engine
       .review(input, move, seedOf(`${this.situation}|review|${optionKey(move)}`))
@@ -343,7 +400,7 @@ export class TutorSession {
   private busy(): boolean {
     const b = this.snap.bubble;
     if (!this.snap.open || !b) return false;
-    if (b.kind === 'menu' || b.kind === 'thinking') return true;
+    if (b.kind === 'menu' || b.kind === 'thinking' || b.kind === 'verortung') return true;
     if (b.kind === 'advice') return !b.auto || b.stage > 1;
     if (b.kind === 'review') return !b.auto || b.stage > 1;
     return false;
@@ -376,7 +433,9 @@ export class TutorSession {
   }
 
   private questions(input: TutorInput): Question[] {
-    const list = questionsFor(input);
+    const all = questionsFor(input);
+    const list =
+      this.netz && this.netz.status() !== 'fehler' ? all : all.filter((q) => q.ask !== 'verortung');
     return this.lastReview ? [...list, REVIEW_QUESTION] : list;
   }
 
@@ -430,6 +489,21 @@ export class TutorSession {
       },
       () => {},
     );
+  }
+
+  /**
+   * Netz-Ergebnis für die eigene Lage (T6). `load`: notfalls erst laden (Kartenverortung); sonst nur
+   * rechnen, wenn das Netz schon bereitsteht (zweite Meinung).
+   */
+  private async netOutput(input: TutorInput, load: boolean): Promise<NetOutput | null> {
+    const x = verortungInput(input);
+    if (!x || !this.netz) return null;
+    let out = this.netz.evaluate(x);
+    if (out === null) {
+      if (!load || !(await this.netz.load())) return null;
+      out = this.netz.evaluate(x);
+    }
+    return out instanceof Promise ? await out : out;
   }
 
   private failed(situation: string): void {

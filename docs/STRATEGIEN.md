@@ -1160,6 +1160,32 @@ B5_VERLUST_ZUSAMMEN=1 npx vitest run packages/bots/test/gewichtungVerlust.test.t
 Varianten über `B5_NEU`, `B5_ALT`, `B5_PARAMETER` bzw. `B5_VERLUST_VARIANTEN` (JSON, siehe Kopf der
 Testdateien).
 
+## Kartenverortung aus dem Netz (T6)
+
+Neben der Kartenwahl hat das Netz des Bots „KI“ (B7) einen Hilfskopf gelernt: je Karte, die man
+noch nicht gesehen hat, wie wahrscheinlich sie links, gegenüber oder rechts liegt. Max zeigt das
+auf die Frage „Wer hat welche Karten noch?“ (`frage.karte.wo`, nur am eigenen Zug und nur in
+Spielen, die das Netz kennt: Sauspiel, Solo, Wenz, Farbwenz zu viert mit langem Blatt).
+
+- **Stufe 1:** das Wichtigste – wer die Rufsau hat (solange sie nicht gefallen und der Partner
+  unbekannt ist), wer die zwei höchsten offenen Trümpfe hat, wie viele Trümpfe jeder draußen
+  noch etwa hat. **Stufe 2:** alle ungesehenen Karten als Tabelle in Prozent.
+- **Warum lehrreich:** Die Zahlen beruhen auf Ansage und gespielten Karten – genau dem, was
+  ein guter Spieler mitliest. Wer sieht, dass „die Rufsau mit 80 % links“ liegt, lernt, worauf
+  die Einschätzung beruht (wer hat zuerst Trumpf gespielt, wer hat die Ruffarbe nicht gesucht).
+- **Wie gut:** Laut P11 trifft der Hilfskopf in den Stichen 1–3 den Rufsau-Besitzer zu 74 % (reine
+  Logik der gefallenen Karten 55 %), gemessen mit dem Agenten als Besitzer; die Werte sind
+  kalibriert. In der App mit ihrer Versteigerung: 70 % mit KI-Bots am Tisch, 65 % mit
+  Normal-Bots (`packages/tutor/test/verortung.test.ts`) – das Netz liest Mitspieler, die selbst
+  wie das Netz spielen, am besten.
+- **Zweite Meinung:** Bei „Welche Karte ist sinnvoll?“ nennt Max in der Begründung, wie oft das
+  Netz jede erlaubte Karte spielen würde (Softmax über die erlaubten Karten), aber nur, wenn das
+  Netz schon geladen ist – für die zweite Meinung lädt Max nichts nach.
+- **Laden:** Das Netz (≈ 3 MB) lädt erst bei der ersten Frage nach der Verortung (oder mit
+  KI-Bots am Tisch). Lädt es nicht, sagt Max das ehrlich.
+- Rechnung in `packages/tutor/src/verortung.ts`, Netz im Web Worker (`apps/web/src/netz/`), Texte
+  in `TUTOR_TEXT` (`where…`, `netChoice`).
+
 ## Textvorschläge für die Oberfläche
 
 Umgesetzt in T2 (`TUTOR_TEXT` in `apps/web/src/i18n/de.ts`, dort auch Kurztitel und gekürzte
@@ -1175,6 +1201,7 @@ werden zu Namen, Farben und Spielarten zu ihren Wörtern.
 | `frage.ansage.zweikampf`     | {gegner} will spielen – lohnt sich ein höheres Spiel?            |
 | `frage.ansage.halten`        | {gegner} will höher – soll ich halten?                           |
 | `frage.karte.welche`         | Welche Karte ist sinnvoll, und welche Strategie steckt dahinter? |
+| `frage.karte.wo`             | Wer hat welche Karten noch?                                      |
 | `frage.kontra`               | Soll ich gegen das {spiel} von {spieler} Kontra geben?           |
 | `frage.re`                   | {kontra} hat Kontra gegeben – Re?                                |
 | `frage.hochzeit.annehmen`    | {spieler} macht {spiel} – soll ich annehmen?                     |

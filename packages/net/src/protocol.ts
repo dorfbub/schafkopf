@@ -33,7 +33,8 @@ import type { PlayerAction, RuleError, Seat, TableView } from '@schafkopf/core';
  * `LobbyInfo.requireApproval`.
  */
 /** 19: Mehrere Kartensets (U9): `RuleSet.cardSet`. */
-export const PROTOCOL_VERSION = 19;
+/** 20: Bot-Stufe „KI“ (B7): `RuleSet.botStrength` kennt `ki`. */
+export const PROTOCOL_VERSION = 20;
 
 export type ClientMessage =
   | {

@@ -126,6 +126,8 @@ describe('Auswahlfragen', () => {
     expect(questionsFor(tutorInput).map((q) => q.id)).toEqual([
       'frage.kontra',
       'frage.karte.welche',
+      // Kartenverortung aus dem Netz (T6): Sauspiel zu viert mit langem Blatt kennt das Netz.
+      'frage.karte.wo',
     ]);
     expect(currentAsk(tutorInput)).toBe('card');
   });

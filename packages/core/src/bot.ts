@@ -14,4 +14,10 @@ import type { HandView } from './view';
  */
 export interface Bot {
   decide(view: HandView, rules?: RuleSet): PlayerAction;
+  /**
+   * Optional: Vorarbeit, die Zeit braucht (B7: Netz im Web Worker). Der Host ruft sie vor `decide`
+   * mit derselben Sicht, wartet auf das Versprechen und fragt dann `decide` – sofern sich das Spiel
+   * inzwischen nicht geändert hat. `null`: nichts vorzubereiten, `decide` gleich.
+   */
+  prepare?(view: HandView, rules?: RuleSet): Promise<void> | null;
 }

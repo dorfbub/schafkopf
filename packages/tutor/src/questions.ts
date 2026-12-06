@@ -1,4 +1,5 @@
 import type { AskKind, Params, TutorInput } from './types';
+import { netInputFor } from './verortung';
 
 /**
  * Auswahlfragen, die man dem Tutor stellen kann. Hier stehen nur Kennungen und Platzhalter; die
@@ -11,6 +12,7 @@ import type { AskKind, Params, TutorInput } from './types';
  * | `frage.ansage.zweikampf`     | Zweikampf, man fordert                 | `gegner`, `spiel`  |
  * | `frage.ansage.halten`        | Zweikampf, man hält                    | `gegner`, `spiel`  |
  * | `frage.karte.welche`         | eigene Karte, mehr als eine erlaubt    | –                  |
+ * | `frage.karte.wo`             | eigene Karte, Spiel kennt das Netz (T6)| –                  |
  * | `frage.kontra`               | Kontra möglich                         | `spieler`, `spiel` |
  * | `frage.re`                   | Re möglich                             | `kontra`           |
  * | `frage.hochzeit.annehmen`    | Hochzeit angeboten                     | `spieler`, `spiel` |
@@ -23,6 +25,7 @@ export const QUESTION_IDS = [
   'frage.ansage.zweikampf',
   'frage.ansage.halten',
   'frage.karte.welche',
+  'frage.karte.wo',
   'frage.kontra',
   'frage.re',
   'frage.hochzeit.annehmen',
@@ -33,8 +36,11 @@ export type QuestionId = (typeof QUESTION_IDS)[number];
 
 export interface Question {
   id: QuestionId;
-  /** Welche Frage an `advise` dahintersteht (`review` für den Rückblick). */
-  ask: AskKind | 'review';
+  /**
+   * Welche Frage an `advise` dahintersteht (`review` für den Rückblick, `verortung` für die
+   * Kartenverortung aus dem Netz, T6).
+   */
+  ask: AskKind | 'review' | 'verortung';
   params: Params;
 }
 
@@ -42,7 +48,7 @@ export interface Question {
  * Auswahlfragen, die zur Lage passen – in der Reihenfolge, in der die Oberfläche sie anbieten
  * soll. Der Rückblick (`frage.rueckblick.zug`) hängt am gemachten Zug und kommt nicht vor.
  */
-export function questionsFor({ view, seat }: TutorInput): Question[] {
+export function questionsFor({ view, seat, ...rest }: TutorInput): Question[] {
   const out: Question[] = [];
   if (view.phase === 'bidding' && view.turn === seat && view.legalCalls.length > 0) {
     const a = view.auction;
@@ -91,6 +97,10 @@ export function questionsFor({ view, seat }: TutorInput): Question[] {
     if (view.turn === seat && view.legalCards.length > 1) {
       out.push({ id: 'frage.karte.welche', ask: 'card', params: {} });
     }
+    // Kartenverortung (T6): nur, wo das Netz das Spiel kennt; ob es geladen werden kann, weiß die
+    // Oberfläche (ohne Netz lässt sie die Frage weg).
+    if (netInputFor({ view, seat, ...rest }))
+      out.push({ id: 'frage.karte.wo', ask: 'verortung', params: {} });
   }
   return out;
 }

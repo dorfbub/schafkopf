@@ -16,9 +16,9 @@ import type { TutorEngine } from './engine';
 import { TutorSession } from './session';
 
 /** Tisch mit dir auf Platz 0 und drei Bots; gespielt wird mit festen Zügen. */
-function table(): TableState {
+function table(rules = DEFAULT_RULES): TableState {
   let t: TableState = {
-    ...createTable(DEFAULT_RULES),
+    ...createTable(rules),
     seats: ['Du', 'A', 'B', 'C'].map((name, i) => ({
       name,
       kind: i === 0 ? 'human' : 'bot',
@@ -31,7 +31,7 @@ function table(): TableState {
     if (!started.ok) throw new Error(started.error);
     t = advance(started.table, (s) => s.hand!.phase !== 'bidding');
     if (t.hand!.phase === 'playing') return t;
-    t = { ...createTable(DEFAULT_RULES), seats: t.seats };
+    t = { ...createTable(rules), seats: t.seats };
   }
 }
 
@@ -277,5 +277,98 @@ describe('Trainer am Tisch (T2)', () => {
     session.setSettled(true);
     await flush();
     expect(session.getSnapshot().bubble).toMatchObject({ kind: 'advice', auto: true });
+  });
+});
+
+describe('Kartenverortung aus dem Netz (T6)', () => {
+  /** Netz zum Steuern: rechnet erst nach `load`, gleichmäßige Ausgaben. */
+  function stubNetz(loads = true) {
+    let ready = false;
+    const calls = { load: 0, evaluate: 0 };
+    return {
+      calls,
+      netz: {
+        status: () => (ready ? 'bereit' : 'aus'),
+        load: () => {
+          calls.load++;
+          ready = loads;
+          return Promise.resolve(loads);
+        },
+        evaluate: () => {
+          if (!ready) return null;
+          calls.evaluate++;
+          return Promise.resolve({ logits: new Float32Array(64), aux: new Float32Array(96) });
+        },
+      },
+    };
+  }
+  /** Spielt bis zur Lage und zeigt der Sitzung jede Sicht (sonst fehlen ihr Stiche). */
+  function followTo(session: TutorSession, stop: (t: TableState) => boolean): TableState {
+    // Spielarten, die das Netz kennt (sonst sagt Platz 1 einen Bettel an).
+    let t = table({ ...DEFAULT_RULES, contracts: ['sauspiel', 'farbwenz', 'wenz', 'solo'] });
+    session.update(view(t));
+    while (!stop(t)) {
+      const next = advance(t, (s) => s !== t);
+      if (next === t) break;
+      t = next;
+      session.update(view(t));
+    }
+    return t;
+  }
+  const where = { id: 'frage.karte.wo', ask: 'verortung', params: {} } as const;
+
+  it('lädt das Netz auf Nachfrage und zeigt die Verortung', async () => {
+    const { engine } = stubEngine();
+    const { netz, calls } = stubNetz();
+    const session = new TutorSession(engine, false, netz);
+    followTo(session, myCardTurn);
+    const offered = session.getSnapshot().questions.some((q) => q.id === 'frage.karte.wo');
+    expect(offered).toBe(true); // Sauspiel mit festem Seed
+    session.ask(where);
+    await flush();
+    const bubble = session.getSnapshot().bubble;
+    expect(bubble?.kind).toBe('verortung');
+    expect(calls.load).toBe(1);
+    if (bubble?.kind !== 'verortung') return;
+    for (const c of bubble.verortung.cards) {
+      expect(c.seats.map((s) => s.p)).toEqual(
+        [1 / 3, 1 / 3, 1 / 3].map((p) => expect.closeTo(p, 5)),
+      );
+    }
+    session.reveal();
+    expect(session.getSnapshot().bubble).toMatchObject({ kind: 'verortung', stage: 2 });
+  });
+
+  it('gibt die zweite Meinung nur, wenn das Netz schon geladen ist', async () => {
+    const { engine } = stubEngine();
+    const { netz, calls } = stubNetz();
+    const session = new TutorSession(engine, false, netz);
+    followTo(session, myCardTurn);
+    expect(session.getSnapshot().questions.some((q) => q.id === 'frage.karte.wo')).toBe(true);
+    const card = { id: 'frage.karte.welche', ask: 'card', params: {} } as const;
+    session.ask(card);
+    await flush();
+    expect(calls.load).toBe(0);
+    expect(session.getSnapshot().bubble).not.toHaveProperty('netz');
+    await netz.load();
+    session.menu();
+    session.ask(card);
+    await flush();
+    const bubble = session.getSnapshot().bubble;
+    expect(bubble?.kind === 'advice' && bubble.netz?.length).toBeGreaterThan(1);
+  });
+
+  it('sagt ehrlich, wenn das Netz nicht lädt; ohne Netz gibt es die Frage nicht', async () => {
+    const { engine } = stubEngine();
+    const { netz } = stubNetz(false);
+    const session = new TutorSession(engine, false, netz);
+    const t = followTo(session, myCardTurn);
+    expect(session.getSnapshot().questions.some((q) => q.id === 'frage.karte.wo')).toBe(true);
+    session.ask(where);
+    await flush();
+    expect(session.getSnapshot().bubble).toEqual({ kind: 'ohneNetz' });
+    const without = new TutorSession(engine, false);
+    followTo(without, (s) => s === t || myCardTurn(s));
+    expect(without.getSnapshot().questions.map((q) => q.id)).not.toContain('frage.karte.wo');
   });
 });
