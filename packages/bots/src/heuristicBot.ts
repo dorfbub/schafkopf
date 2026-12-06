@@ -34,6 +34,7 @@ import {
 import { ansageWertInSicht } from './ansage';
 import { wantsDouble } from './doubling';
 import { rateWedding, weddingMove, weddingSize } from './hochzeit';
+import { type NetzLage, netzregelKontra, netzregelnGelten, netzregelnKarte } from './netzregeln';
 
 /**
  * Heuristik-Bot: sagt nach Blattstärke an und spielt nach einfachen Faustregeln,
@@ -57,6 +58,9 @@ import { rateWedding, weddingMove, weddingSize } from './hochzeit';
  *  - Kartenspiel: anspielen (`lead`), zugeben (`follow`) und Bettel (`bettelCard`) als
  *    getrennte Faustregel-Ketten. Parteien ergeben sich aus `declarer`, `partner` und der
  *    eigenen Rufsau. Ramsch (`ramschCard`) mit Blick auf Jungfrau und Durchmarsch.
+ *  - Faustregeln aus dem Netz (P14, `netzregeln.ts`): acht gemessene Abwandlungen, die vor
+ *    `lead`/`follow` und zusätzlich zum Kontra greifen. Abschaltbar (`netzregeln: false`) für
+ *    den gepaarten Vergleich mit dem alten „Normal“.
  *  - Wechselnde Trümpfe (Hawaii-Habicht): Die Ordnung gilt je Stich; Trümpfe, die nach dem
  *    Wechsel keine mehr sind, gibt er lieber her als die, die bleiben (`trumpCost`).
  *
@@ -70,6 +74,11 @@ export interface HeuristicBotOptions {
   ansage?: 'tabelle' | 'faustregel';
   /** Mindestwert eines gewünschten Spiels in Vielfachen des Sauspiel-Tarifs (nur Tabelle). */
   ansageSchwelle?: number;
+  /**
+   * Faustregeln aus dem Netz (P14) spielen. Standard: an; `false` ist das „Normal“ vor P14, nur
+   * für Messungen.
+   */
+  netzregeln?: boolean;
 }
 
 /**
@@ -81,6 +90,7 @@ export const ANSAGE_SCHWELLE = 0;
 export function createHeuristicBot(seed: number, options: HeuristicBotOptions = {}): Bot {
   const rng = createRng(seed);
   const memory = createMemory();
+  memory.netzregeln = options.netzregeln !== false;
   const byTable = options.ansage !== 'faustregel';
   const schwelle = options.ansageSchwelle ?? ANSAGE_SCHWELLE;
   return {
@@ -91,7 +101,7 @@ export function createHeuristicBot(seed: number, options: HeuristicBotOptions = 
         return { type: 'bid', call };
       }
       if (view.phase === 'prelude') return { type: 'prelude', move: weddingMove(view) };
-      if (wantsDouble(view, rateContract)) return { type: 'double' };
+      if (wantsDouble(view, rateContract) || netzKontra(view, memory)) return { type: 'double' };
       return { type: 'play', card: play(view, memory, rules, rng) };
     },
   };
@@ -121,6 +131,8 @@ export interface Memory {
   pointsWon: number[];
   /** Ramsch: Spielt der Bot auf Durchmarsch? Vor seiner ersten Karte entschieden. */
   durchmarsch: boolean | null;
+  /** Faustregeln aus dem Netz (P14) spielen; fehlt das Feld, gilt an. */
+  netzregeln?: boolean;
 }
 
 export function createMemory(): Memory {
@@ -655,7 +667,68 @@ function play(view: HandView, memory: Memory, rules: RuleSet, rng: Rng): Card {
   const ctx = makeCtx(view, memory, rules, rng);
   if (ctx.contract.kind === 'bettel') return bettelCard(ctx, legal);
   if (ctx.contract.kind === 'ramsch') return ramschCard(ctx, legal);
+  if (memory.netzregeln !== false && netzregelnGelten(ctx.contract)) {
+    const netz = netzregelnKarte(netzLage(ctx, legal));
+    if (netz) return netz.pick;
+  }
   return view.currentTrick.cards.length === 0 ? lead(ctx, legal) : follow(ctx, legal);
+}
+
+/** Kontra nach `kontra.einzel.vier.truempfe` (P14), zusätzlich zu `wantsDouble`. */
+function netzKontra(view: HandView, memory: Memory): boolean {
+  const c = view.contract;
+  if (memory.netzregeln === false || !view.canDouble || !c || view.declarer === null) return false;
+  if (view.turn === view.declarer || view.turn === view.partner) return false;
+  if (view.doubling.kontra !== null) return false;
+  return netzregelKontra(view.hand, c);
+}
+
+/**
+ * Lage für die Faustregeln aus dem Netz aus Sicht und schon nachgeführtem Gedächtnis (für die
+ * Messung, `scripts/netzregeln-messen.ts`); `null` außerhalb des Kartenspiels.
+ */
+export function netzLageFuer(view: HandView, memory: Memory, rules: RuleSet): NetzLage | null {
+  if (view.phase !== 'playing' || !view.contract || view.declarer === null) return null;
+  return netzLage(
+    makeCtx(view, memory, rules, () => 0),
+    view.legalCards,
+  );
+}
+
+/** Kontra nach P14 für einen Sitz, der jetzt doppeln darf (für die Messung). */
+export function netzKontraFuer(view: HandView): boolean {
+  return netzKontra(view, createMemory());
+}
+
+/** Lage für die Faustregeln aus dem Netz, aus Sicht und Gedächtnis des Bots. */
+function netzLage(ctx: Ctx, legal: readonly Card[]): NetzLage {
+  const trick = ctx.view.currentTrick;
+  const leading = trick.cards.length === 0;
+  const leadSuit = leading ? null : eff(ctx, trick.cards[0]!);
+  const winIdx = leading ? -1 : trickWinnerIndex(trick.cards, ctx.order);
+  const wins = (c: Card) => trickWinnerIndex([...trick.cards, c], ctx.order) === trick.cards.length;
+  return {
+    hand: ctx.view.hand,
+    legal,
+    contract: ctx.contract,
+    me: ctx.me,
+    declarer: ctx.view.declarer!,
+    declarerSide: ctx.declarerSide,
+    trickCards: trick.cards,
+    leadSuit,
+    winnerSeat: winIdx < 0 ? null : (trick.leader + winIdx) % ctx.players,
+    winningCard: winIdx < 0 ? null : trick.cards[winIdx]!,
+    trickPoints: trick.cards.reduce((s, c) => s + pointsOf(c), 0),
+    laterSeats: laterSeats(ctx),
+    unseen: ctx.unseen,
+    sideOf: ctx.sideOf,
+    isTrump: (c) => isTrump(ctx, c),
+    eff: (c) => eff(ctx, c),
+    str: (c) => str(ctx, c),
+    isTopOfSuit: (c) => isTopOfSuit(ctx, c),
+    wins,
+    safeAgainstLater: (c) => safeAgainstLater(ctx, c, leadSuit ?? eff(ctx, c)),
+  };
 }
 
 const isTrump = (ctx: Ctx, c: Card) => ctx.order.trumps.includes(c);

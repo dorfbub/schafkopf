@@ -20,3 +20,4 @@ packages/bots/messungen/ansage/roh/
 # Teilergebnisse des gepaarten Vergleichs B5 (gewichtete Verteilungen)
 packages/bots/messungen/b5/
 packages/bots/messungen/b5-verlust/
+packages/bots/messungen/netzregeln/

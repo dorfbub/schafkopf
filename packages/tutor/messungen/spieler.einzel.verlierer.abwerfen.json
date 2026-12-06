@@ -1,0 +1,18 @@
+{
+  "regel": "spieler.einzel.verlierer.abwerfen",
+  "regelsatz": "standard",
+  "spiele": 20000,
+  "vorkommen": 1657,
+  "lagen": 1500,
+  "cents": 34.42,
+  "fehler": 3.9,
+  "folgt": 93.3,
+  "widerspricht": 58.88,
+  "verschieden": 632,
+  "zuSelten": false,
+  "parameter": {
+    "spiele": 20000,
+    "lagen": 1500,
+    "mindestLagen": 30
+  }
+}

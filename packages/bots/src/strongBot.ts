@@ -98,6 +98,11 @@ export interface StrongBotOptions {
    * ist der Stand vor B4 (Schwellen der Heuristik, knappe Blätter durchgespielt).
    */
   ansage?: 'tabelle' | 'faustregel';
+  /**
+   * Faustregeln aus dem Netz (P14) in der eigenen Heuristik und in den Probespielen. Standard: an;
+   * `false` ist „Stark“ vor P14, nur für Messungen.
+   */
+  netzregeln?: boolean;
 }
 
 /**
@@ -114,7 +119,10 @@ export const STRONG_DEFAULTS = {
 } as const;
 
 export function createStrongBot(seed: number, options: StrongBotOptions = {}): Bot {
-  const heuristic = createHeuristicBot(seed, options.ansage ? { ansage: options.ansage } : {});
+  const heuristic = createHeuristicBot(seed, {
+    ...(options.ansage ? { ansage: options.ansage } : {}),
+    ...(options.netzregeln === false ? { netzregeln: false } : {}),
+  });
   const byTable = options.ansage !== 'faustregel';
   // Eigener Zufall für die Suche, damit die Heuristik dieselben Gleichstände würfelt wie sonst.
   const rng = createRng([seed >>> 0, 0x5bd1e995, 0x9e3779b9, 0x85ebca6b]);
@@ -668,7 +676,7 @@ function cloneState(s: HandState): HandState {
 }
 
 /** Gedächtnis für die Heuristik in einem Probespiel: alles Gefallene ist öffentlich. */
-function memoryOf(state: HandState, k: Knowledge): Memory {
+function memoryOf(state: HandState, k: Knowledge, netzregeln = true): Memory {
   const played = new Set<Card>();
   for (const t of state.tricks) for (const c of t.cards) played.add(c);
   for (const c of state.currentTrick.cards) played.add(c);
@@ -681,6 +689,7 @@ function memoryOf(state: HandState, k: Knowledge): Memory {
     deck: createDeck(deckSize < 32 ? 'kurz' : 'lang'),
     pointsWon: state.hands.map(() => 0),
     durchmarsch: null,
+    netzregeln,
   };
   for (const t of state.tricks) memory.pointsWon[t.winner]! += t.points;
   // Fehlfarben nach der jetzt gültigen Ordnung (beim Hawaii-Wechsel eine Näherung).
@@ -750,7 +759,7 @@ function sampleCards(
     const base = determinize(view, log, k, hands);
     legal.forEach((c, j) => {
       const state = cloneState(base);
-      const memory = memoryOf(state, k);
+      const memory = memoryOf(state, k, options.netzregeln !== false);
       playInPlace(state, memory, k.me, c);
       const v = rollout(state, memory, k.me, rng);
       totals[j]! += weight * v;
@@ -841,7 +850,7 @@ export function evaluateDouble(
   for (let i = 0; i < worlds.length; i++) {
     if (i >= 2 && clock.expired()) break;
     const state = determinize(view, log, k, worlds[i]!.hands);
-    const memory = memoryOf(state, k);
+    const memory = memoryOf(state, k, options.netzregeln !== false);
     rollout(state, memory, seat, rng);
     pass.push(scoreHand(state).payments[seat]!);
     double.push(scoreHand({ ...state, doubling: doubled }).payments[seat]!);

@@ -1,0 +1,18 @@
+{
+  "regel": "gegner.einzel.vorschmieren.leer",
+  "regelsatz": "standard",
+  "spiele": 20000,
+  "vorkommen": 766,
+  "lagen": 741,
+  "cents": 4.76,
+  "fehler": 1.32,
+  "folgt": -33.54,
+  "widerspricht": -38.3,
+  "verschieden": 158,
+  "zuSelten": false,
+  "parameter": {
+    "spiele": 20000,
+    "lagen": 1500,
+    "mindestLagen": 30
+  }
+}

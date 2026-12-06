@@ -21,7 +21,11 @@ import {
   RE_MARGIN_PARTNER,
   candidateContracts,
   contractValue,
+  type NetzLage,
+  type NetzregelId,
   kontraStrength,
+  netzregelKarte,
+  netzregelKontra,
   rateContract,
   chooseWeddingGive,
   rateAcceptWedding,
@@ -56,15 +60,22 @@ export const RULE_IDS = [
   'hochzeit.zurueckgeben.klein',
   // Kontra und Re
   'kontra.gegen.partnerspiel',
+  'kontra.einzel.vier.truempfe',
   'kontra.gegen.einzelspiel',
   're.mit.reserve',
   // Kartenspiel: Spielerpartei
+  'spieler.einzel.verlierer.abwerfen',
+  'spieler.ruf.verlierer.abwerfen',
+  'spieler.einzel.klein.ohne.hohe',
   'spieler.solo.von.oben',
+  'spieler.letzter.trumpf.einzeln',
   'spieler.trumpf.ziehen',
   'spieler.rufsau.nicht.selbst.suchen',
   'spieler.farbe.nach.trumpf',
   'mitspieler.trumpf.spielen',
   // Kartenspiel: Gegenspieler
+  'gegner.einzel.vorschmieren.leer',
+  'gegner.hoechsten.trumpf.halten',
   'gegner.rufsau.suchen',
   'gegner.sau.frisch',
   'gegner.kurzer.weg.lange.farbe',
@@ -234,6 +245,48 @@ function verlorenerStich(l: Lage): boolean {
   const winners = legal(l).filter(l.wins);
   const sure = winners.filter((c) => l.safeAgainstLater(c));
   return !(winners.length > 0 && (sure.length > 0 || l.trickPoints >= 10));
+}
+
+/** Lage für die Faustregeln aus dem Netz (P14, `@schafkopf/bots` `netzregeln.ts`). */
+function netzLage(l: Lage): NetzLage | null {
+  if (!cardTurn(l) || !pointsGame(l) || l.order === null) return null;
+  return {
+    hand: l.hand,
+    legal: legal(l),
+    contract: l.contract!,
+    me: l.me,
+    declarer: l.view.declarer!,
+    declarerSide: l.declarerSide,
+    trickCards: l.trickCards,
+    leadSuit: l.leadSuit,
+    winnerSeat: l.winnerSeat,
+    winningCard: l.winningCard,
+    trickPoints: l.trickPoints,
+    laterSeats: l.laterSeats,
+    unseen: l.unseen,
+    sideOf: l.sideOf,
+    isTrump: l.isTrump,
+    eff: l.eff,
+    str: l.str,
+    isTopOfSuit: l.isTopOfSuit,
+    wins: l.wins,
+    safeAgainstLater: l.safeAgainstLater,
+  };
+}
+
+/** Kartenregel aus dem Netz: dieselbe Erkennung wie im Bot „Normal“. */
+function netzKarte(id: NetzregelId, area: Area): RuleDef {
+  return {
+    id: id as RuleId,
+    area,
+    ask: 'card',
+    check(l) {
+      const nl = netzLage(l);
+      const t = nl && netzregelKarte(nl, id);
+      if (!t) return null;
+      return hit(cardOpts(t.favored), { karte: t.pick, augen: l.trickPoints });
+    },
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -436,6 +489,20 @@ export const RULES: readonly RuleDef[] = [
     },
   },
   {
+    // Aus dem Netz (P14): Ausnahme zu `kontra.gegen.einzelspiel`.
+    id: 'kontra.einzel.vier.truempfe',
+    area: 'kontra',
+    ask: 'double',
+    check(l) {
+      const c = l.contract;
+      if (!l.view.canDouble || !c || l.declarerSide || l.view.doubling.kontra !== null) return null;
+      if (!netzregelKontra(l.hand, c)) return null;
+      return hit([{ type: 'double', double: true }], {
+        trumpf: l.hand.filter((x) => orderFor(c, 0).trumps.includes(x)).length,
+      });
+    },
+  },
+  {
     id: 'kontra.gegen.einzelspiel',
     area: 'kontra',
     ask: 'double',
@@ -466,6 +533,10 @@ export const RULES: readonly RuleDef[] = [
   },
 
   // ----- Kartenspiel: Spielerpartei -----
+  netzKarte('spieler.einzel.verlierer.abwerfen', 'spieler'),
+  netzKarte('spieler.ruf.verlierer.abwerfen', 'spieler'),
+  // Korrigiert `spieler.solo.von.oben` für die Lage ohne Ober und Unter (beide schließen sich aus).
+  netzKarte('spieler.einzel.klein.ohne.hohe', 'spieler'),
   {
     id: 'spieler.solo.von.oben',
     area: 'spieler',
@@ -479,6 +550,8 @@ export const RULES: readonly RuleDef[] = [
       return hit(cardOpts([top]), { karte: top, draussen: unseenTrumps(l) });
     },
   },
+  // Ausnahme zu `spieler.trumpf.ziehen`, steht darum davor.
+  netzKarte('spieler.letzter.trumpf.einzeln', 'spieler'),
   {
     id: 'spieler.trumpf.ziehen',
     area: 'spieler',
@@ -529,6 +602,8 @@ export const RULES: readonly RuleDef[] = [
   },
 
   // ----- Kartenspiel: Gegenspieler -----
+  netzKarte('gegner.einzel.vorschmieren.leer', 'gegenspieler'),
+  netzKarte('gegner.hoechsten.trumpf.halten', 'gegenspieler'),
   {
     id: 'gegner.rufsau.suchen',
     area: 'gegenspieler',
