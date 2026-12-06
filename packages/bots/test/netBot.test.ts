@@ -5,6 +5,7 @@ import {
   type RuleSet,
   CLASSIC_CONTRACTS,
   DEFAULT_RULES,
+  TURNIER_RULES,
   applyAction,
   dealHand,
   handViewFor,
@@ -26,7 +27,7 @@ describe.skipIf(!haveWeights)('Bot „KI“ mit Netz', () => {
   const net = netEvaluator();
 
   it(
-    'spielt nur erlaubte Züge – mit allen Spielarten, Kontra, Ramsch und Hausregeln',
+    'spielt nur erlaubte Züge – mit allen Spielarten, Kontra, Ramsch, Hausregeln und Turnierregeln',
     { timeout: 120_000 },
     () => {
       const rules: RuleSet[] = [
@@ -38,6 +39,8 @@ describe.skipIf(!haveWeights)('Bot „KI“ mit Netz', () => {
           contracts: [...CLASSIC_CONTRACTS, 'hochzeit', 'eisenbahner', 'hawaii'],
         },
         { ...DEFAULT_RULES, deck: 'kurz' },
+        // Regelsatz „Turnier (SCB 2025)“ (K8): Mindeststufen, Spritze bis zur zweiten Karte.
+        TURNIER_RULES,
       ];
       for (const r of rules) {
         for (let i = 0; i < 40; i++) {

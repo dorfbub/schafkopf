@@ -211,7 +211,7 @@ die Voreinstellung setzt sie nur zusammen. Regeln in [REGELN.md](REGELN.md), „
   bisheriger Standard unverändert (bestehende Tests grün). Der Differentialtest des
   Forschungsprojekts (`Schafkopf_ML/difftest`, TS-Kern gegen den Rust-Kern mit offiziellen Regeln)
   läuft mit dem neuen Regelsatz ohne Abweichung.
-- **Stand:** umgesetzt (06.12.2026), Branch `claude/turnierregeln-7f241c`, noch nicht in `main`.
+- **Stand:** umgesetzt (06.12.2026), in `main` seit 06.12.2026.
   A1–A10 und A12 als Tischregeln (`contracts`, `tariff`, `laufendeZaehlen`, `einheit`,
   `toutFaktor`, `sie`, `kontra`, `kontraRegeln`, `mindeststufen`, `gleicherGeber`); A11 ist
   gleichwertig zum bisherigen Nennen einer höheren Spielart (Annahme 80), A13 war schon
@@ -731,7 +731,7 @@ Stufe 1, gegen Bots).
   4. Laufzeit je Zug im Browser gemessen; Regeltreue über viele Spiele; `check`, `build` sauber.
 - **Offen für Lukas:** Gewichte im öffentlichen Repo veröffentlichen (MIT)? Bis dahin nur auf dem
   Branch.
-- **Stand:** umgesetzt (Dezember 2026), Branch `claude/ki-bot-bc3a87`, nicht in `main`. Abnahme 1:
+- **Stand:** umgesetzt (Dezember 2026), in `main` seit 06.12.2026. Abnahme 1:
   10⁵ Partien, 3,2 Mio. Karten- und 60 743 Spritzen-Vektoren bitgleich, Masken gleich. Abnahme 2:
   Logits und Hilfskopf < 10⁻⁴. Abnahme 3 (20 000 bzw. 4 000 Spiele, SP nach TO25): gegen 3× Normal
   **+0,292 ± 0,014 SP** (+5,8 ct) je Spiel; gegen 3× Stark nur +0,046 ± 0,034 SP (4 000 Spiele) – deutlich unter P11, noch ungeklärt (offen). Bezug P11 mit derselben
@@ -941,7 +941,7 @@ Heuristik acht Faustregeln abgeleitet und im Rust-Nachbau der Heuristik gemessen
 - **Abnahme:** Tabelle mit P14- und App-Wert je Regel und Urteil in `STRATEGIEN.md`; Gesamteffekt
   gemessen; je übernommener Regel eine feste Lage für Max (`faelle.ts`) und Bot-Tests; Texte in
   `de.ts`; Faustregel-PDF neu gebaut; `check` sauber.
-- **Stand:** umgesetzt (06.12.2026), Branch `claude/p14-faustregeln-521c57`, noch nicht in `main`.
+- **Stand:** umgesetzt (06.12.2026), in `main` seit 06.12.2026.
   - **Übernommen (7):** `spieler.einzel.verlierer.abwerfen` (+47,0 ± 4,1 ct je Lage),
     `spieler.letzter.trumpf.einzeln` (+31,1 ± 3,3), `spieler.einzel.klein.ohne.hohe` (+27,6 ± 3,1),
     `kontra.einzel.vier.truempfe` (+24,3 ± 3,2; zu selten für 20 000 Spiele, gemessen in 200 000),
@@ -975,7 +975,7 @@ Optional eine „zweite Meinung“: wie oft das Netz jede erlaubte Karte spielen
 - **Abnahme:** Verortung aus derselben Kodierung wie B7 (Test gegen die Prüfzustände des
   Hilfskopfs); Texte in `de.ts`; nur, wo das Netz das Spiel kennt; Max bleibt ohne Gewichte
   benutzbar.
-- **Stand:** umgesetzt (Dezember 2026, Branch wie B7). Frage „Wer hat welche Karten noch?“:
+- **Stand:** umgesetzt (Dezember 2026, in `main` seit 06.12.2026). Frage „Wer hat welche Karten noch?“:
   Rufsau, die zwei höchsten offenen Trümpfe, Trümpfe je Mitspieler, auf Wunsch alle Karten als
   Tabelle; zweite Meinung in der Begründung der Kartenfrage. Rufsau-Besitzer in Stich 1–3: 70 %
   mit KI-Bots, 65 % mit Normal-Bots (P11: 74 % mit dem Agenten als Besitzer). Einzelheiten:

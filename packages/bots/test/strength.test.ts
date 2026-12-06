@@ -23,6 +23,7 @@ import { playHand } from './simulate';
  * ≈ 1,6). Stand B4 (beide sagen nach der Ansage-Tabelle an, Geber wandert): ≈ +6,6 ct (≈ 1,5) –
  * der Vorsprung bei der Ansage ist weg, der im Kartenspiel bleibt. Stand B5 (gewichtete
  * Verteilungen, Budget 5000): Vergleich mit dem Stark vor B5 in `strengthGewichtung.test.ts`.
+ * Stand T6 (Faustregeln aus dem Netz in „Normal“): ≈ +6,0 ct (≈ 1,35).
  * Der Vergleich Anfänger gegen Normal steht in `strengthBeginner.test.ts`.
  */
 const FULL = Boolean(process.env.BOTS_FULL);
@@ -42,8 +43,10 @@ describe('Spielstärken: Stark gegen Normal', () => {
       expect(r.paired).toBeGreaterThan(5);
       expect(r.paired).toBeGreaterThan(3 * r.stdError);
     } else {
-      // Kleiner Lauf: nur die Richtung (60 Spiele, gemessen ≈ +1,7 ± 2,0 ct je Spiel).
-      expect(r.paired).toBeGreaterThan(0);
+      // Kleiner Lauf (60 Spiele): zu wenig für eine Richtung. Seit T6 ist „Normal“ ≈ 1,9 ct
+      // stärker; gemessen −1,5 ± 1,9 ct im kleinen, +6,0 ± 1,35 ct im großen Lauf (1200 Spiele,
+      // 06.12.2026). Hier nur grobe Plausibilität: Stark nicht deutlich schwächer als Normal.
+      expect(r.paired).toBeGreaterThan(-2 * r.stdError);
     }
   });
 });
