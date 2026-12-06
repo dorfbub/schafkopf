@@ -691,12 +691,18 @@ Stufe 1, gegen Bots).
   Branch.
 - **Stand:** umgesetzt (Dezember 2026), Branch `claude/ki-bot-bc3a87`, nicht in `main`. Abnahme 1:
   10⁵ Partien, 3,2 Mio. Karten- und 60 743 Spritzen-Vektoren bitgleich, Masken gleich. Abnahme 2:
-  Logits und Hilfskopf < 10⁻⁴. Abnahme 3 (20 000 bzw. 4 000 Spiele, SP nach TO25): gegen 3× Normal
-  **+0,292 ± 0,014 SP** (+5,8 ct) je Spiel; gegen 3× Stark nur +0,046 ± 0,034 SP (4 000 Spiele) – deutlich unter P11, noch ungeklärt (offen). Bezug P11 mit derselben
-  Aufteilung (Ansage nach B4, Karten und Spritze vom Netz): +0,320 bzw. +0,149; der Rest erklärt
-  sich plausibel durch die andere Versteigerung der App und Kontra nur durch den Ausspieler.
-  Abnahme 4: Kartenzug in Node ≈ 2 ms inklusive Kodierung; im Browser (Worker, Rechner stark belastet) Median ≈ 10 ms, nicht sauber gemessen; Handy
-  nicht gemessen. Einzelheiten: `docs/ARCHITEKTUR.md`, „KI im Einzelnen“.
+  Logits und Hilfskopf < 10⁻⁴. Abnahme 3 (gepaart, SP nach TO25): gegen 3× Normal
+  **+0,292 ± 0,014 SP** (+5,8 ct, 20 000 Spiele), gegen 3× Stark **+0,046 ± 0,034 SP** (+0,4 ct,
+  4 000 Spiele). Bezug P11 mit derselben Aufteilung (Ansage nach B4, Karten und Spritze vom Netz):
+  +0,320 bzw. +0,149 – dort aber gegen einen Rust-Nachbau von „Stark“. Das App-„Stark“ ist stärker:
+  Normal gegen 3× Stark in der App −0,406 ± 0,039 SP, in P11 −0,327. Gemessen am jeweiligen
+  „Stark“ liegt die KI in App und P11 gleich weit über der Summe der Einzelabstände (+0,157 bzw.
+  +0,149); der Abstand zu P11 kommt also vom stärkeren Gegner, nicht von der KI. Gegen Normal
+  bleiben ≈ 0,03 SP unter P11, plausibel durch die andere Versteigerung der App (Ansage-Merkmale
+  angenähert) und Kontra nur durch den Ausspieler. Abnahme 4: Kartenzug in Node ≈ 2 ms inklusive
+  Kodierung; im Browser (Web Worker, Desktop) Laden mit Prüfsumme 33 ms vom lokalen Server, erster
+  Aufruf 5,5 ms, danach Median 1,7 ms, p95 1,9 ms je Rechnung samt Nachrichtenweg; Handy nicht
+  gemessen. Einzelheiten: `docs/ARCHITEKTUR.md`, „KI im Einzelnen“.
 
 ## T – Trainer (`packages/tutor`, `apps/web`)
 
