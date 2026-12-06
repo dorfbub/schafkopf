@@ -360,7 +360,8 @@ gescheitert, Stich fehlt) entscheidet „Stark“.
   ändert dort nichts): 10⁵ Partien mit offizieller Ansage und Spritze, alle Vektoren bitgleich.
   `netzSknn.test.ts` vergleicht die Inferenz mit PyTorch (Fixture aus `scripts/netz/fixture.py`),
   `netBot.test.ts` Regeltreue, Rückfall, `prepare` und Kontra, `strengthNetz.test.ts` die
-  Spielstärke (gegen Normal +0,292 ± 0,014 SP, gegen Stark +0,046 ± 0,034 SP).
+  Spielstärke (gegen Normal +0,292 ± 0,014 SP, gegen Stark +0,046 ± 0,034 SP; Bezug Normal gegen
+  Stark mit `NETZ_PRUEFLING=normal`: −0,406 ± 0,039 SP).
 
 **Einstellung:** `RuleSet.botStrength` (Standard `normal`) stellt der Gastgeber in der Lobby für
 alle Bots ein. Sie reist mit den Regeln in Sicht, Protokoll und Speicherstand und wird mit

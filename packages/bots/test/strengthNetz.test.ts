@@ -23,12 +23,14 @@ import { playHand } from './simulate';
  *   for i in $(seq 0 15); do NETZ_GEGNER=normal NETZ_TEIL=$i/16 npx vitest run packages/bots/test/strengthNetz.test.ts & done; wait
  *   NETZ_GEGNER=normal NETZ_ZUSAMMEN=1 npx vitest run packages/bots/test/strengthNetz.test.ts
  *
- * `NETZ_GEGNER` (`normal` | `stark`), `NETZ_SPIELE` (Standard 20 000) bei beiden Befehlen gleich
+ * `NETZ_GEGNER` (`normal` | `stark`), `NETZ_SPIELE` (Standard 20 000) und `NETZ_PRUEFLING`
+ * (`ki`, Standard, oder `normal` als Bezug: Normal auf dem Prüfplatz, wie in P11) bei beiden Befehlen gleich
  * setzen; Teilergebnisse in `NETZ_ORDNER` (Standard `messungen/netz` im Paket, nicht eingecheckt).
  */
 const TEIL = process.env.NETZ_TEIL;
 const ZUSAMMEN = Boolean(process.env.NETZ_ZUSAMMEN);
 const GEGNER = process.env.NETZ_GEGNER === 'stark' ? 'stark' : 'normal';
+const PRUEFLING = process.env.NETZ_PRUEFLING === 'normal' ? 'normal' : 'ki';
 const SPIELE = Number(process.env.NETZ_SPIELE ?? 20000);
 const ORDNER =
   process.env.NETZ_ORDNER ?? fileURLToPath(new URL('../messungen/netz', import.meta.url));
@@ -58,6 +60,7 @@ function measure(
   games: number,
   reference: (seed: number) => Bot,
   part = { index: 0, of: 1 },
+  pruefling: 'ki' | 'normal' = 'ki',
   rules = NETZ_RULES,
 ): Teil {
   const net = netEvaluator();
@@ -75,7 +78,10 @@ function measure(
   for (let i = part.index; i < games; i += part.of) {
     const seat = i % 4;
     const dealer = Math.floor(i / 4) % 4;
-    const ki = createNetBot(1000 + i, { net, rules });
+    const ki: Bot =
+      pruefling === 'normal'
+        ? createHeuristicBot(1000 + i)
+        : createNetBot(1000 + i, { net, rules });
     const timed: Bot = {
       decide(view: HandView, rr?: RuleSet) {
         const start = performance.now();
@@ -117,21 +123,26 @@ function summary(r: Teil): { sp: number; spSe: number; ct: number; ctSe: number 
   return { sp: r.sp / r.games, spSe: se(r.sp, r.spSq), ct: r.ct / r.games, ctSe: se(r.ct, r.ctSq) };
 }
 
-const dir = () => join(ORDNER, `${GEGNER}-${SPIELE}`);
+const dir = () => join(ORDNER, `${PRUEFLING === 'ki' ? '' : `${PRUEFLING}-`}${GEGNER}-${SPIELE}`);
 
 describe.skipIf(!haveWeights)('Spielstärke „KI“ (B7)', () => {
-  it('schlägt „Normal“ schon im kleinen Lauf', { timeout: 300_000 }, () => {
-    const r = measure(400, createHeuristicBot);
-    const s = summary(r);
-    process.stderr.write(
-      `KI gegen 3× Normal (400 Spiele): ${s.sp.toFixed(3)} ± ${s.spSe.toFixed(3)} SP, ${s.ct.toFixed(1)} ± ${s.ctSe.toFixed(1)} ct je Spiel, ${(r.ms / r.decisions).toFixed(2)} ms je Kartenzug\n`,
-    );
-    expect(s.sp).toBeGreaterThan(0);
-  });
+  // In den Teilläufen der großen Messung nicht noch einmal.
+  it.skipIf(Boolean(TEIL) || ZUSAMMEN)(
+    'schlägt „Normal“ schon im kleinen Lauf',
+    { timeout: 300_000 },
+    () => {
+      const r = measure(400, createHeuristicBot);
+      const s = summary(r);
+      process.stderr.write(
+        `KI gegen 3× Normal (400 Spiele): ${s.sp.toFixed(3)} ± ${s.spSe.toFixed(3)} SP, ${s.ct.toFixed(1)} ± ${s.ctSe.toFixed(1)} ct je Spiel, ${(r.ms / r.decisions).toFixed(2)} ms je Kartenzug\n`,
+      );
+      expect(s.sp).toBeGreaterThan(0);
+    },
+  );
 
   it.skipIf(!TEIL)('Teil messen', { timeout: 14_400_000 }, () => {
     const [index, of] = TEIL!.split('/').map(Number) as [number, number];
-    const r = measure(SPIELE, reference, { index, of });
+    const r = measure(SPIELE, reference, { index, of }, PRUEFLING);
     mkdirSync(dir(), { recursive: true });
     writeFileSync(join(dir(), `${index}-${of}.json`), JSON.stringify(r));
   });
@@ -155,7 +166,7 @@ describe.skipIf(!haveWeights)('Spielstärke „KI“ (B7)', () => {
       }
     }
     const s = summary(t);
-    const line = `KI gegen 3× ${GEGNER} (${t.games} Spiele, ${t.differing} verschieden): ${s.sp.toFixed(3)} ± ${s.spSe.toFixed(3)} SP, ${s.ct.toFixed(2)} ± ${s.ctSe.toFixed(2)} ct je Spiel; Kartenzug ${(t.ms / t.decisions).toFixed(2)} ms im Schnitt, höchstens ${t.maxMs.toFixed(1)} ms`;
+    const line = `${PRUEFLING === 'ki' ? 'KI' : 'Normal'} gegen 3× ${GEGNER} (${t.games} Spiele, ${t.differing} verschieden): ${s.sp.toFixed(3)} ± ${s.spSe.toFixed(3)} SP, ${s.ct.toFixed(2)} ± ${s.ctSe.toFixed(2)} ct je Spiel; Kartenzug ${(t.ms / t.decisions).toFixed(2)} ms im Schnitt, höchstens ${t.maxMs.toFixed(1)} ms`;
     console.log(line);
     process.stderr.write(line + '\n');
     expect(t.games).toBe(SPIELE);
