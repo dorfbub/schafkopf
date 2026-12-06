@@ -70,6 +70,26 @@ export function isCardSetId(value: unknown): value is CardSetId {
   return typeof value === 'string' && CARD_SET_ID.test(value);
 }
 
+/** Bis wann Kontra gesagt werden darf (Turnier A6). */
+export const KONTRA_BIS = ['ersteKarte', 'zweiteKarte'] as const;
+export type KontraBis = (typeof KONTRA_BIS)[number];
+
+/** Spielregeln für Kontra/Re bzw. die Spritze des Turniers (A6–A9); gelten nur bei `kontra`. */
+export interface KontraRegeln {
+  /** Kontra bis vor der ersten (Standard) oder bis vor der zweiten Karte (Turnier). */
+  bis: KontraBis;
+  /** Re auf Kontra erlaubt. */
+  re: boolean;
+  /** Kontra nur, wer in diesem Moment einen Trumpf hat oder ihn gerade ausgespielt hat. */
+  nurMitTrumpf: boolean;
+  /** Unberechtigte Spritze: Der Spritzende trägt die Verdopplung allein (TO25). */
+  unberechtigt: boolean;
+}
+
+/** Anzeige der Beträge: Cent (als Euro) oder Spielpunkte (Turnier A2). */
+export const EINHEITEN = ['cent', 'punkte'] as const;
+export type Einheit = (typeof EINHEITEN)[number];
+
 export interface RuleSet {
   /** Anzahl Spieler: 4 oder 3 (Dreier, nur mit kurzer Karte; siehe `TABLE_SETUPS`). */
   players: number;
@@ -91,6 +111,18 @@ export interface RuleSet {
   davonlaufen: boolean;
   /** Kontra und Re erlaubt (K4). */
   kontra: boolean;
+  /** Einzelheiten zu Kontra/Re bzw. Spritze (K8). */
+  kontraRegeln: KontraRegeln;
+  /** Laufende werden bezahlt (Turnier: nein, A2). */
+  laufendeZaehlen: boolean;
+  /** Tout = (Grundtarif + Laufende) × Faktor; Standard 2, Turnier 3 (A3). */
+  toutFaktor: number;
+  /** Anzeige der Beträge (A2). Rechnet nichts um; der Tarif ist in dieser Einheit. */
+  einheit: Einheit;
+  /** Mindeststufen beim Melden: 2. „Ich würde“ ≥ Farbwenz, 3. ≥ Wenz, 4. ≥ Solo (A10). */
+  mindeststufen: boolean;
+  /** Nach Zusammenwerfen gibt derselbe Geber neu (A12). */
+  gleicherGeber: boolean;
   /** Spielstärke aller Bots am Tisch (B2). */
   botStrength: BotStrength;
   /** Kartenbild für alle am Tisch (U9); siehe `CardSetId`. */
@@ -121,9 +153,82 @@ export const DEFAULT_RULES: RuleSet = {
   sie: true,
   davonlaufen: true,
   kontra: false,
+  kontraRegeln: { bis: 'ersteKarte', re: true, nurMitTrumpf: false, unberechtigt: false },
+  laufendeZaehlen: true,
+  toutFaktor: 2,
+  einheit: 'cent',
+  mindeststufen: false,
+  gleicherGeber: false,
   botStrength: 'normal',
   cardSet: DEFAULT_CARD_SET,
 };
+
+/**
+ * Regelsatz „Turnier (SCB 2025)“ (REGELN.md, K8): Turnierordnung des SCB, Oktober 2025, bei
+ * Lücken Schafkopfschule 2024. Setzt nur Tischregeln zusammen, die es auch einzeln gibt.
+ * Spielstärke der Bots und Kartenbild sind keine Spielregeln und bleiben, wie sie sind.
+ */
+export const TURNIER_RULES: RuleSet = {
+  ...DEFAULT_RULES,
+  players: 4,
+  deck: 'lang',
+  contracts: ['sauspiel', 'farbwenz', 'wenz', 'solo'], // A1
+  allowTout: true,
+  allPassed: 'zusammenwerfen',
+  tariff: { ...DEFAULT_RULES.tariff, sauspiel: 1, solo: 2, extra: 1 }, // A2
+  laufendeZaehlen: false, // A2
+  einheit: 'punkte', // A2
+  toutFaktor: 3, // A3
+  sie: false, // A4
+  davonlaufen: true,
+  kontra: true, // A5
+  kontraRegeln: { bis: 'zweiteKarte', re: false, nurMitTrumpf: true, unberechtigt: true }, // A6–A9
+  mindeststufen: true, // A10
+  gleicherGeber: true, // A12
+};
+
+/** Wählbare Regelsätze der Lobby. */
+export const RULE_PRESETS = { standard: DEFAULT_RULES, turnier: TURNIER_RULES } as const;
+export type RulePreset = keyof typeof RULE_PRESETS;
+
+/** Felder, die ein Regelsatz festlegt (alles außer Bot-Stärke und Kartenbild). */
+const PRESET_KEYS = [
+  'players',
+  'deck',
+  'contracts',
+  'allowTout',
+  'allPassed',
+  'tariff',
+  'ramsch',
+  'laufende',
+  'sie',
+  'davonlaufen',
+  'kontra',
+  'kontraRegeln',
+  'laufendeZaehlen',
+  'toutFaktor',
+  'einheit',
+  'mindeststufen',
+  'gleicherGeber',
+] as const satisfies readonly (keyof RuleSet)[];
+
+/** Welchem Regelsatz entsprechen die Regeln? `null` = eigene Regeln. */
+export function presetOf(rules: Pick<RuleSet, (typeof PRESET_KEYS)[number]>): RulePreset | null {
+  for (const [name, preset] of Object.entries(RULE_PRESETS) as [RulePreset, RuleSet][]) {
+    if (PRESET_KEYS.every((k) => JSON.stringify(rules[k]) === JSON.stringify(preset[k]))) {
+      return name;
+    }
+  }
+  return null;
+}
+
+/** Übernimmt einen Regelsatz; Bot-Stärke und Kartenbild bleiben. */
+export function applyPreset<T extends RuleOptions>(rules: T, preset: RulePreset): T {
+  const source = RULE_PRESETS[preset];
+  const out = { ...rules };
+  for (const k of PRESET_KEYS) (out as Record<string, unknown>)[k] = structuredClone(source[k]);
+  return out;
+}
 
 /** Erlaubte Besetzungen: Spielerzahl und Blatt (REGELN.md, „Kurze Karte und Dreier“). */
 export const TABLE_SETUPS: readonly { players: number; deck: DeckKind }[] = [
@@ -170,6 +275,12 @@ export type RuleOptions = Pick<
   | 'sie'
   | 'davonlaufen'
   | 'kontra'
+  | 'kontraRegeln'
+  | 'laufendeZaehlen'
+  | 'toutFaktor'
+  | 'einheit'
+  | 'mindeststufen'
+  | 'gleicherGeber'
   | 'botStrength'
   | 'cardSet'
 >;
@@ -192,6 +303,14 @@ export function parseRuleOptions(raw: unknown): RuleOptions | null {
   const { contracts, allowTout, allPassed, tariff, ramsch, laufende, sie, davonlaufen, kontra } =
     raw;
   const { botStrength, cardSet } = raw;
+  const { kontraRegeln, laufendeZaehlen, toutFaktor, einheit, mindeststufen, gleicherGeber } = raw;
+  if (!isObj(kontraRegeln) || !KONTRA_BIS.includes(kontraRegeln.bis as KontraBis)) return null;
+  const { re, nurMitTrumpf, unberechtigt } = kontraRegeln;
+  if (typeof re !== 'boolean' || typeof nurMitTrumpf !== 'boolean') return null;
+  if (typeof unberechtigt !== 'boolean') return null;
+  if (typeof laufendeZaehlen !== 'boolean' || !isInt(toutFaktor, 2, 3)) return null;
+  if (!EINHEITEN.includes(einheit as Einheit)) return null;
+  if (typeof mindeststufen !== 'boolean' || typeof gleicherGeber !== 'boolean') return null;
   const setup = TABLE_SETUPS.find((s) => s.players === players && s.deck === deck);
   if (!setup) return null;
   if (!Array.isArray(contracts) || !contracts.every((k) => BID_ORDER.includes(k))) return null;
@@ -235,6 +354,12 @@ export function parseRuleOptions(raw: unknown): RuleOptions | null {
     sie,
     davonlaufen,
     kontra,
+    kontraRegeln: { bis: kontraRegeln.bis as KontraBis, re, nurMitTrumpf, unberechtigt },
+    laufendeZaehlen,
+    toutFaktor,
+    einheit: einheit as Einheit,
+    mindeststufen,
+    gleicherGeber,
     botStrength: botStrength as BotStrength,
     cardSet,
   };

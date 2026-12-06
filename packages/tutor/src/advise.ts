@@ -5,6 +5,8 @@ import {
   type Rng,
   MODES,
   bidValue,
+  duelFloor,
+  meldeMinimum,
   createDeck,
   createRng,
   sameContract,
@@ -533,8 +535,16 @@ function bidContracts(input: TutorInput): Contract[] {
   if (a.stage === 'declare') {
     return view.legalCalls.flatMap((c) => (c.type === 'declare' ? [c.contract] : []));
   }
-  return candidateContracts(view.hand, rules, a.failed).filter(
-    (c) => a.stage === 'interest' || (holder ? bidValue(c) >= current : bidValue(c) > current),
+  // Mit Mindeststufen (Turnier A10) zählen beim „Ich würde“ nur Spiele ab der Stufe dieses
+  // Melders, und im Zweikampf wird kein Sauspiel genannt.
+  const min = meldeMinimum(rules, view.bids);
+  const floor = duelFloor(rules, a.level);
+  return candidateContracts(view.hand, rules, a.failed).filter((c) =>
+    a.stage === 'interest'
+      ? !min || bidValue(c) >= bidValue(min)
+      : holder
+        ? bidValue(c) >= current
+        : bidValue(c) > floor,
   );
 }
 

@@ -17,6 +17,7 @@ import {
   MODES,
   SUITS,
   bidValue,
+  meldeMinimum,
   card,
   createDeck,
   createRng,
@@ -441,6 +442,15 @@ function bestOf(rated: readonly Rated[]): Rated | undefined {
   )[0];
 }
 
+/**
+ * Lohnt sich ein „Ich würde“? Mit Mindeststufen (Turnier A10) zählen nur gewünschte Spiele ab der
+ * Stufe, die dieser Melder braucht (Annahme 87) – sonst säße er mit einem ungewollten Spiel da.
+ */
+function meldbar(wanted: readonly { contract: Contract }[], view: HandView, rules: RuleSet) {
+  const min = meldeMinimum(rules, view.bids);
+  return wanted.some((r) => !min || bidValue(r.contract) >= bidValue(min));
+}
+
 function bid(view: HandView, rules: RuleSet, rng: Rng): BidCall {
   const calls = view.legalCalls;
   const passive = calls[0]!;
@@ -454,7 +464,7 @@ function bid(view: HandView, rules: RuleSet, rng: Rng): BidCall {
 
   switch (view.auction.stage) {
     case 'interest':
-      return (wanted.length > 0 && calls.find((c) => c.type === 'interest')) || passive;
+      return (meldbar(wanted, view, rules) && calls.find((c) => c.type === 'interest')) || passive;
     case 'duel': {
       if (view.turn === view.auction.holder) {
         const hold = wanted.some((r) => bidValue(r.contract) >= current);
@@ -525,7 +535,7 @@ function bidByTable(view: HandView, rules: RuleSet, rng: Rng, schwelle: number):
 
   switch (view.auction.stage) {
     case 'interest':
-      return (wanted.length > 0 && calls.find((c) => c.type === 'interest')) || passive;
+      return (meldbar(wanted, view, rules) && calls.find((c) => c.type === 'interest')) || passive;
     case 'duel': {
       if (view.turn === view.auction.holder) {
         const hold = wanted.some((r) => bidValue(r.contract) >= current);

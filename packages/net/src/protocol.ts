@@ -33,7 +33,12 @@ import type { PlayerAction, RuleError, Seat, TableView } from '@schafkopf/core';
  * `LobbyInfo.requireApproval`.
  */
 /** 19: Mehrere Kartensets (U9): `RuleSet.cardSet`. */
-export const PROTOCOL_VERSION = 19;
+/**
+ * 20: Regelsatz „Turnier (SCB 2025)“ (K8): neue Felder in `RuleSet` (`kontraRegeln`,
+ * `laufendeZaehlen`, `toutFaktor`, `einheit`, `mindeststufen`, `gleicherGeber`),
+ * `HandResult.unberechtigteSpritze`; Kontra bis zur zweiten Karte.
+ */
+export const PROTOCOL_VERSION = 20;
 
 export type ClientMessage =
   | {

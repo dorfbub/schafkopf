@@ -193,6 +193,26 @@ Jedes Spiel als Seed + Aktionsliste festhalten; daraus Wiederholung und „letzt
 - **Abnahme:** `replay(protokoll)` ergibt denselben Endzustand; Test dafür.
 - **Stand:** umgesetzt (siehe `docs/ARCHITEKTUR.md`, „Spielprotokoll“); die Anzeige baut U4.
 
+### K8 · Regelsatz „Turnier (SCB 2025)“
+
+Das offizielle Regelwerk als wählbare Voreinstellung neben dem bisherigen Standard, der Standard
+bleibt. Quelle: Regelnotiz des Forschungsprojekts (`Schafkopf_Paper/notizen/regelwerk.md`,
+maßgeblich die SCB-Turnierordnung Oktober 2025, bei Lücken Schafkopfschule 2024), dort Abschnitt
+4.2 mit den Abweichungen A1–A13 der App. Jede Abweichung wird eine eigene Tischregel im `RuleSet`;
+die Voreinstellung setzt sie nur zusammen. Regeln in [REGELN.md](REGELN.md), „Turnier (SCB 2025)“.
+
+- **Modell:** Opus.
+- **Bereich:** `rules.ts` (neue Felder, `TURNIER_RULES`, `parseRuleOptions` mit Rückfall auf den
+  Standard für alte Speicherstände), `hand.ts` (Mindeststufen, Spritze), `scoring.ts` (Laufende,
+  Tout-Faktor, unberechtigte Spritze), `table.ts` (gleicher Geber), Lobby (Auswahl des Regelsatzes),
+  Anzeige in Punkten, Bots und Max (Ansage mit Mindeststufen, Spritze), `PROTOCOL_VERSION`.
+- **Abnahme:** Tests für jede Abweichung A1–A12 einzeln (Kern) und für eine ganze Partie mit dem
+  Regelsatz über den Host mit Bots; alle Bot-Stufen spielen mit `TURNIER_RULES` nur legale Züge;
+  bisheriger Standard unverändert (bestehende Tests grün). Der Differentialtest des
+  Forschungsprojekts (`Schafkopf_ML/difftest`, TS-Kern gegen den Rust-Kern mit offiziellen Regeln)
+  läuft mit dem neuen Regelsatz ohne Abweichung.
+- **Stand:** in Arbeit (Dezember 2026), Branch `claude/turnierregeln-7f241c`.
+
 ---
 
 ## H – Hausregeln (`packages/core`, Lobby, Tisch)

@@ -6,6 +6,7 @@ import {
   MODES,
   createRng,
   pick,
+  meldeMinimum,
 } from '@schafkopf/core';
 import {
   createHeuristicBot,
@@ -35,7 +36,7 @@ export function createBeginnerBot(seed: number, options: BeginnerBotOptions = {}
   const rng = createRng([seed >>> 0, 0x2545f491, 0x1b873593, 0xcc9e2d51]);
   return {
     decide(view: HandView, rules?: RuleSet): PlayerAction {
-      if (view.phase === 'bidding') return overbid(view, heuristic.decide(view, rules), rng);
+      if (view.phase === 'bidding') return overbid(view, heuristic.decide(view, rules), rng, rules);
       if (view.phase !== 'playing') return heuristic.decide(view, rules);
       const legal = view.legalCards;
       if (legal.length <= 1 || rng() < mistakeRate) return { type: 'play', card: pick(legal, rng) };
@@ -51,9 +52,16 @@ export function createBeginnerBot(seed: number, options: BeginnerBotOptions = {}
 const OVERBID_MARGIN = -1.5;
 const OVERBID_RATE = 0.5;
 
-function overbid(view: HandView, action: PlayerAction, rng: () => number): PlayerAction {
+function overbid(
+  view: HandView,
+  action: PlayerAction,
+  rng: () => number,
+  rules?: RuleSet,
+): PlayerAction {
   if (action.type !== 'bid' || action.call.type !== 'pass') return action;
   if (view.auction.stage !== 'interest') return action;
+  // Das Überbieten schätzt nur Sauspiele; mit Mindeststufe (Turnier A10) passt das nicht.
+  if (rules && meldeMinimum(rules, view.bids)) return action;
   const interest = view.legalCalls.find((c) => c.type === 'interest');
   if (!interest) return action;
   const deckSize = view.handSizes.reduce((a, b) => a + b, 0);

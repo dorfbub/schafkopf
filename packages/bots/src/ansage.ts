@@ -467,7 +467,7 @@ export function alleSticheSicher(
 /** Laufende, die der Ansager sicher auf der Hand hat und die nach den Tischregeln zählen. */
 function sureLaufende(hand: readonly Card[], contract: Contract, rules: RuleSet): number {
   const mode = MODES[contract.kind];
-  if (!mode.hasLaufende) return 0;
+  if (!mode.hasLaufende || !rules.laufendeZaehlen) return 0;
   const deck = geometrie(contract, rules.deck).deck;
   const trumps = laufendeTrumpsFor(contract).filter((c) => deck.includes(c));
   const threshold = rules.laufende[contract.kind as LaufendeKind];
@@ -500,8 +500,9 @@ function isSie(hand: readonly Card[], contract: Contract, rules: RuleSet): boole
  * unter dem Bereich der Tabelle liegt (lohnt sich sicher nicht) oder es keine Tabelle gibt.
  *
  * Rechnung je Probespiel wie in `scoring.ts`: Spielwert = Grundtarif + Aufschlag je Schneider,
- * Schwarz und Laufendem; allein zahlt bzw. bekommt der Ansager das von jedem Gegner. Tout: doppelt,
- * ohne Schneider und Schwarz, gewonnen nur mit allen Stichen (geschätzt als „schwarz gewonnen“).
+ * Schwarz und Laufendem; allein zahlt bzw. bekommt der Ansager das von jedem Gegner. Tout: mal
+ * `toutFaktor` (Standard doppelt), ohne Schneider und Schwarz, gewonnen nur mit allen Stichen
+ * (geschätzt als „schwarz gewonnen“). Laufende nur mit `laufendeZaehlen`.
  */
 export function ansageWert(
   hand: readonly Card[],
@@ -520,7 +521,7 @@ export function ansageWert(
   const lauf = sureLaufende(hand, contract, rules);
   if (contract.tout) {
     const win = p.gw;
-    return opponents * 2 * (base + extra * lauf) * (2 * win - 1);
+    return opponents * rules.toutFaktor * (base + extra * lauf) * (2 * win - 1);
   }
   const w = p.g - p.v;
   if (mode.goal === 'noTricks') return opponents * base * w;

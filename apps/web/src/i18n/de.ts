@@ -11,8 +11,10 @@ import type {
   Contract,
   ContractKind,
   DeckKind,
+  Einheit,
   PreludeMove,
   Rank,
+  RulePreset,
   Suit,
 } from '@schafkopf/core';
 import { HAWAII_SWITCH_TRICK } from '@schafkopf/core';
@@ -151,9 +153,19 @@ export const UPDATE_TEXT = {
   reload: 'Neu laden',
 };
 
-/** Cent-Betrag als Euro, mit Vorzeichen: 150 → "+1,50 €". */
+/**
+ * Einheit der Beträge am Tisch (`RuleSet.einheit`, K8). Es gibt immer nur einen Tisch im Blick;
+ * `Table` setzt sie beim Zeichnen, damit nicht jede Anzeige die Regeln durchreichen muss.
+ */
+let einheit: Einheit = 'cent';
+export function setMoneyUnit(unit: Einheit): void {
+  einheit = unit;
+}
+
+/** Betrag mit Vorzeichen: Cent als Euro (150 → "+1,50 €") oder Spielpunkte (6 → "+6 Pkt."). */
 export function money(cents: number): string {
   const sign = cents > 0 ? '+' : cents < 0 ? '−' : '';
+  if (einheit === 'punkte') return `${sign}${String(Math.abs(cents)).replace('.', ',')} Pkt.`;
   return `${sign}${(Math.abs(cents) / 100).toFixed(2).replace('.', ',')} €`;
 }
 
@@ -560,6 +572,40 @@ export const RULES_TEXT = {
   no: 'nein',
   cent: (n: number) => `${n} Cent`,
   from: (n: number) => `ab ${n}`,
+  // Regelsatz (K8)
+  preset: 'Regelsatz',
+  presetName: {
+    standard: 'Standard',
+    turnier: 'Turnier (SCB 2025)',
+  } satisfies Record<RulePreset, string>,
+  presetOwn: 'eigene Regeln',
+  presetHint: {
+    standard: 'Wie am Wirtshaustisch: Tarif in Cent, Laufende, Geier und Bettel.',
+    turnier:
+      'Nach der Turnierordnung des SCB (Oktober 2025): Sauspiel, Farbwenz, Wenz, Solo und Tout; Spielpunkte ohne Laufende; Spritze bis zur zweiten Karte nur mit Trumpf, kein Re; Mindeststufen beim Melden; bei alle „weiter“ gibt derselbe neu.',
+    own: 'Einzelne Regeln weichen vom gewählten Satz ab.',
+  },
+  tariffPoints: 'Tarif (Punkte)',
+  turnier: 'Turnierregeln',
+  turnierParts: (r: {
+    laufende: boolean;
+    toutFaktor: number;
+    mindeststufen: boolean;
+    gleicherGeber: boolean;
+  }) =>
+    [
+      r.laufende ? null : 'Laufende werden nicht bezahlt',
+      r.toutFaktor === 3 ? 'Tout dreifach' : null,
+      r.mindeststufen ? 'Mindeststufen beim Melden' : null,
+      r.gleicherGeber ? 'nach Zusammenwerfen gibt derselbe' : null,
+    ].filter((x) => x !== null),
+  kontraParts: (k: { bis: string; re: boolean; nurMitTrumpf: boolean; unberechtigt: boolean }) =>
+    [
+      k.bis === 'zweiteKarte' ? 'bis zur zweiten Karte' : 'bis zur ersten Karte',
+      k.re ? 'mit Re' : 'ohne Re',
+      k.nurMitTrumpf ? 'nur mit Trumpf' : null,
+      k.unberechtigt ? 'unberechtigte Spritze' : null,
+    ].filter((x) => x !== null),
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -807,6 +853,10 @@ function optionPhrase(o: TutorOptionText, re: boolean): string {
 
 /** Cent-Betrag ungefähr: „etwa 12 Cent“, ab einem Euro „etwa 1,20 €“. */
 function aboutCents(cents: number): string {
+  if (einheit === 'punkte') {
+    const p = Math.max(0.1, Math.round(cents * 10) / 10);
+    return `etwa ${String(p).replace('.', ',')} ${p === 1 ? 'Punkt' : 'Punkte'}`;
+  }
   const c = Math.max(1, Math.round(cents));
   return c < 100 ? `etwa ${c} Cent` : `etwa ${plainMoney(c)}`;
 }
