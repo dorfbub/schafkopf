@@ -351,23 +351,25 @@ export function LobbySettings({ view, host }: Props) {
         <p className="hint">{T.tariffHint}</p>
       </fieldset>
 
-      <fieldset className="regeln-einstellung__gruppe">
-        <legend>{T.laufende}</legend>
-        <div className="row">
-          {LAUFENDE_KINDS.filter((k) => available.includes(k)).map((kind: LaufendeKind) => (
-            <NumberField
-              key={`${kind}-${current.laufende[kind]}`}
-              label={KIND_NAME[kind]}
-              value={current.laufende[kind]}
-              min={1}
-              max={8}
-              error={T.invalidRange}
-              onValid={(n) => change({ laufende: { ...current.laufende, [kind]: n } })}
-            />
-          ))}
-        </div>
-        <p className="hint">{T.laufendeHint}</p>
-      </fieldset>
+      {current.laufendeZaehlen && (
+        <fieldset className="regeln-einstellung__gruppe">
+          <legend>{T.laufende}</legend>
+          <div className="row">
+            {LAUFENDE_KINDS.filter((k) => available.includes(k)).map((kind: LaufendeKind) => (
+              <NumberField
+                key={`${kind}-${current.laufende[kind]}`}
+                label={KIND_NAME[kind]}
+                value={current.laufende[kind]}
+                min={1}
+                max={8}
+                error={T.invalidRange}
+                onValid={(n) => change({ laufende: { ...current.laufende, [kind]: n } })}
+              />
+            ))}
+          </div>
+          <p className="hint">{T.laufendeHint}</p>
+        </fieldset>
+      )}
     </div>
   );
 }

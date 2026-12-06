@@ -266,6 +266,8 @@ export const TABLE_TEXT = {
   // Ansage-Dialog
   interestTitle: 'Würdest du spielen?',
   interestBody: 'Erst sagt jeder, ob er spielen würde. Wer mag, nennt danach sein Spiel.',
+  interestMin: (level: string) =>
+    `Vor dir will schon jemand spielen: Dein Spiel muss mindestens ein ${level} sein (Turnierregel).`,
   interestYes: 'Ich würde',
   duelTitle: (name: string) => `Gegen ${name}: Was hast du?`,
   duelHint: (name: string) => `${name} war vorher dran und hat bei Gleichstand Vorrang.`,

@@ -36,12 +36,16 @@ export function RulesSummary({ rules }: { rules: RuleSet }) {
         {T.tariffSauspiel} {rules.tariff.sauspiel} · {T.tariffSolo} {rules.tariff.solo} ·{' '}
         {T.tariffExtra} {rules.tariff.extra}
       </dd>
-      <dt>{T.laufende}</dt>
-      <dd>
-        {LAUFENDE_KINDS.filter((k) => kinds.includes(k))
-          .map((k) => `${KIND_NAME[k]} ${rules.laufende[k]}`)
-          .join(' · ')}
-      </dd>
+      {rules.laufendeZaehlen && (
+        <>
+          <dt>{T.laufende}</dt>
+          <dd>
+            {LAUFENDE_KINDS.filter((k) => kinds.includes(k))
+              .map((k) => `${KIND_NAME[k]} ${rules.laufende[k]}`)
+              .join(' · ')}
+          </dd>
+        </>
+      )}
       <dt>{T.allPassed}</dt>
       <dd>
         {T.allPassedName[rules.allPassed]}

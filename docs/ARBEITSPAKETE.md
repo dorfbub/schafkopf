@@ -211,7 +211,29 @@ die Voreinstellung setzt sie nur zusammen. Regeln in [REGELN.md](REGELN.md), „
   bisheriger Standard unverändert (bestehende Tests grün). Der Differentialtest des
   Forschungsprojekts (`Schafkopf_ML/difftest`, TS-Kern gegen den Rust-Kern mit offiziellen Regeln)
   läuft mit dem neuen Regelsatz ohne Abweichung.
-- **Stand:** in Arbeit (Dezember 2026), Branch `claude/turnierregeln-7f241c`.
+- **Stand:** umgesetzt (06.12.2026), Branch `claude/turnierregeln-7f241c`, noch nicht in `main`.
+  A1–A10 und A12 als Tischregeln (`contracts`, `tariff`, `laufendeZaehlen`, `einheit`,
+  `toutFaktor`, `sie`, `kontra`, `kontraRegeln`, `mindeststufen`, `gleicherGeber`); A11 ist
+  gleichwertig zum bisherigen Nennen einer höheren Spielart (Annahme 80), A13 war schon
+  einstellbar. Tests: `core/test/turnier.test.ts` (jede Abweichung einzeln),
+  `net/test/turnier.test.ts` (Lobby, Partien mit allen Bot-Stufen, Speicherstand),
+  `bots/test/turnier.test.ts` (Ansage mit Mindeststufe, Ansagewert in Punkten), Regeltreue aller
+  Stufen in `bots/test/strengthLegality.test.ts`. Annahmen 80–87 in `REGELN.md`, von Lukas noch
+  zu bestätigen. `PROTOCOL_VERSION` 20, `HOST_SNAPSHOT_VERSION` 19.
+  **Differentialtest** (06.12.2026): der vorhandene `difftest/run.sh` (ohne Spritze) gegen diesen
+  Stand: 20 000 Spiele je Richtung, 0 Abweichungen. Dazu ein eigener Treiber mit
+  `Rules::default()` des Rust-Kerns (mit Spritze) gegen `TURNIER_RULES`: 100 000 Deals,
+  68 534 gespielte Partien, 58 635 Spritzen, 1 729 davon unberechtigt – 0 Abweichungen bei
+  Meldung und Ansage (gleich), Steigern (Rust ⊆ App), Spritze-Berechtigten je Fenster, legalen
+  Karten, Spielpunkten und unberechtigter Spritze. Der Treiber liegt nicht im Repo (Notizordner
+  der Sitzungsgruppe, `k8-difftest-turnier/`); er gehört bei Gelegenheit nach
+  `Schafkopf_ML/difftest`.
+  **Lücken:** Bots sagen die Spritze nach denselben Schwellen wie Kontra (Annahme 71); das Risiko
+  der unberechtigten Spritze und der Zeitpunkt nach der ersten Karte sind nicht eigens bewertet.
+  Die Ansage-Tabellen (B4) schätzen Chancen je Blatt und Position, nicht die Wirkung der
+  Mindeststufen auf spätere Melder. Die Lobby stellt die neuen Einzelregeln nur über den
+  Regelsatz um, nicht einzeln. Der Knopf am Tisch heißt weiter „Kontra“. Tischpunkte und
+  Reuegeld der Turnierordnung sind nicht umgesetzt.
 
 ---
 
